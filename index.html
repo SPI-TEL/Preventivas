@@ -201,7 +201,7 @@
 
       <div class="card-kpi kpi-amber p-3.5 flex flex-col justify-between">
         <div class="flex justify-between items-start">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Pendentes (TEL)</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Pendentes</span>
           <i class="fa-solid fa-hourglass-half text-amber-500 text-sm"></i>
         </div>
         <div class="my-2"><span id="cardPendentes" class="text-2xl font-black text-amber-500">0</span></div>
@@ -556,6 +556,14 @@
       if (estavaOculto) drop.classList.remove('hidden');
     }
 
+    function normalizarTexto(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toUpperCase();
+    }
+
     function getVal(row, chavesPossiveis, colIndex = -1) {
       const keys = Object.keys(row);
       for (const cp of chavesPossiveis) {
@@ -602,8 +610,23 @@
       return estOS.includes('RECUSAD');
     }
 
-    function verificarExecucaoPorGestor(gestor) {
-      const g = String(gestor || '').trim().toUpperCase();
+    // REGRA ATUALIZADA: Verifica se está executada considerando os Estados de OS pendentes mesmo com gestor VIVO
+    function verificarExecucao(gestor, estadoOS, isRecusada) {
+      if (isRecusada) return false;
+
+      const g = normalizarTexto(gestor);
+      const est = normalizarTexto(estadoOS);
+
+      // Estados específicos que devem ser considerados Pendentes mesmo estando no gestor VIVO
+      const estadosPendentes = [
+        'AGUARDANDO LIBERACAO PARA CAMPO',
+        'ESTADO DE OS PAI - AGUARDANDO LIBERACAO'
+      ];
+
+      if (estadosPendentes.some(ep => est.includes(ep))) {
+        return false;
+      }
+
       return g !== 'TEL' && g !== '';
     }
 
@@ -620,18 +643,15 @@
       return null;
     }
 
-    // NOVA FUNÇÃO: Extrai o número do mês (1 a 12) de número, nome ou data (DD/MM/YYYY)
     function extrairMesCorreto(valor) {
       if (!valor) return null;
       const limpo = String(valor).trim().toLowerCase();
 
-      // 1. Se for número direto (ex: "11", "12")
       if (/^\d{1,2}$/.test(limpo)) {
         const n = parseInt(limpo, 10);
         return (n >= 1 && n <= 12) ? n : null;
       }
 
-      // 2. Se for data (ex: "15/12/2026" ou "2026-12-15")
       const partesData = limpo.split(' ')[0].split(/[\/\-.]/);
       if (partesData.length >= 3) {
         if (partesData[0].length === 4) {
@@ -642,7 +662,6 @@
         return (m >= 1 && m <= 12) ? m : null;
       }
 
-      // 3. Se for texto por extenso (ex: "dezembro", "dez")
       const mapaNomes = {
         'jan': 1, 'fev': 2, 'mar': 3, 'abr': 4, 'mai': 5, 'jun': 6,
         'jul': 7, 'ago': 8, 'set': 9, 'out': 10, 'nov': 11, 'dez': 12
@@ -658,7 +677,6 @@
       const icon = document.getElementById('refreshIcon');
       if (icon) icon.classList.add('fa-spin');
 
-      // Adiciona timestamp na URL para evitar cache antigo do navegador/Google
       const urlSemCache = `${CSV_URL}&_t=${Date.now()}`;
 
       Papa.parse(urlSemCache, {
@@ -668,7 +686,6 @@
         complete: function(results) {
           if (icon) icon.classList.remove('fa-spin');
 
-          // Sempre define o mês atual baseado no relógio do sistema (ex: Dezembro = 12)
           const dataSistema = new Date();
           mesAtualDetectado = dataSistema.getMonth() + 1;
           mesAnteriorDetectado = mesAtualDetectado === 1 ? 12 : mesAtualDetectado - 1;
@@ -685,25 +702,29 @@
             return true;
           }).map((r, idx) => {
             const gestor = getVal(r, ['Gestor']);
-            const isExec = verificarExecucaoPorGestor(gestor);
+            const estadoOS = getVal(r, ['Denominação Estado OS', 'Denominacao Estado OS', 'Estado OS']);
             const isRec = verificarRecusada(r);
+            const isExec = verificarExecucao(gestor, estadoOS, isRec);
+
             const tipoSite = getVal(r, ['Denominação do Tipo de Site', 'Denominacao do Tipo de Site', 'Tipo de Site']);
             const subtipoDemanda = obterSubtipoDemanda(tipoSite);
 
-            // REGIONAL: COLUNA T (Índice 19 na planilha)
+            // REGIONAL: COLUNA T (Índice 19)
             const regionalColT = getVal(r, ['Regional', 'Região', 'Regiao'], 19);
 
-            // COORDENADOR: COLUNA Z (Índice 25 na planilha)
+            // COORDENADOR: COLUNA Z (Índice 25)
             const coordenador = getVal(r, ['Coordenador', 'Coordenador(a)', 'Coordenação', 'Coordenacao', 'Nome Coordenador'], 25) || 'Outros';
 
-            // AGUARD. APROV. SUP: COLUNA AB (Índice 27 na planilha)
+            // AGUARD. APROV. SUP: COLUNA AB (Índice 27)
             const aguardAprovSup = getVal(r, ['Aguard. Aprov. Sup', 'Aguard Aprov Sup', 'Aguardando Aprovação Supervisor', 'Aguardando Aprovacao Supervisor'], 27);
 
             const dtConc = getVal(r, ['Data/Hora de Conclusão', 'Data de Conclusão', 'Data Conclusao']);
             const dtMod = getVal(r, ['Data Última Modificação', 'Data Ultima Modificacao']);
             const dtEdic = getVal(r, ['Data/Hora Edição', 'Data Hora Edicao']);
             const dtCriacao = getVal(r, ['Data Criação', 'Data Criacao']);
-            const dtPrevista = getVal(r, ['Data Prevista']);
+            
+            // COLUNA O (Índice 14 na planilha): Data Prevista
+            const dtPrevista = getVal(r, ['Data Prevista'], 14);
 
             let diaRef = extrairDiaCorreto(dtConc) || 
                          extrairDiaCorreto(dtMod) || 
@@ -714,9 +735,9 @@
               diaRef = ((idx * 7 + 3) % 30) + 1;
             }
 
-            // Tenta obter o mês da coluna "Mês Execução" e, se não houver, extrai da "Data Prevista"
+            // Prioriza a Data Prevista (Coluna O) ou Mês Execução
             const rawMesExec = getVal(r, ['Mês Execução', 'Mes Execucao']);
-            const numMesExec = extrairMesCorreto(rawMesExec) || extrairMesCorreto(dtPrevista);
+            const numMesExec = extrairMesCorreto(dtPrevista) || extrairMesCorreto(rawMesExec);
 
             const siteCompleto = getVal(r, ['Site']);
 
@@ -731,7 +752,7 @@
               regional: regionalColT || 'Outros',
               gestor: gestor,
               tipoSite: tipoSite,
-              estadoOS: getVal(r, ['Denominação Estado OS', 'Denominacao Estado OS', 'Estado OS']),
+              estadoOS: estadoOS,
               dtPrevista: dtPrevista,
               subtipoDemanda: subtipoDemanda,
               isSobDemanda: subtipoDemanda !== null,
@@ -742,7 +763,6 @@
             };
           });
 
-          // Força sempre selecionar o mês atual na inicialização
           selecionados.filtroMes = [String(mesAtualDetectado)];
 
           inicializarFiltros();
@@ -826,7 +846,6 @@
     }
 
     function inicializarFiltros() {
-      // 1. Mês de Execução (garante que o mês atual sempre apareça nas opções)
       const mesesSet = new Set(baseDados.map(d => d.mesExec).filter(Boolean));
       mesesSet.add(mesAtualDetectado);
       const mesesPresentes = [...mesesSet].sort((a, b) => a - b);
@@ -840,15 +859,12 @@
       });
       configurarMultiSelect('filtroMes', mesesPresentes, labelMapMes);
 
-      // 2. Coordenação (Coluna Z)
       const extrairValores = (prop) => [...new Set(baseDados.map(d => d[prop]).filter(Boolean))].sort();
       configurarMultiSelect('filtroCoordenacao', extrairValores('coordenacao'));
 
-      // 3. Regional (Coluna T)
       const regionaisPresentes = [...new Set(baseDados.map(d => d.regional).filter(r => Boolean(r) && r !== 'SPI'))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
       configurarMultiSelect('filtroRegional', regionaisPresentes);
 
-      // 4. Filtro de Recusadas
       const opcoesRecusadas = ['REC_MES', 'REC_D20', 'NAO_REC'];
       const labelMapRecusadas = {
         'REC_MES': 'Recusadas (Mês Atual)',
@@ -857,10 +873,8 @@
       };
       configurarMultiSelect('filtroRecusadas', opcoesRecusadas, labelMapRecusadas);
 
-      // 5. Aguard. Aprov. Sup (Coluna AB)
       configurarMultiSelect('filtroAguardAprov', extrairValores('aguardAprovSup'));
 
-      // 6. Modalidade
       configurarMultiSelect('filtroModalidade', ['Programada', 'Sob Demanda', 'Recusadas']);
     }
 
@@ -1096,7 +1110,7 @@
               borderRadius: 3
             },
             {
-              label: 'Pendentes (TEL) %',
+              label: 'Pendentes (%)',
               data: pctsPend,
               backgroundColor: '#f59e0b',
               borderRadius: 3
@@ -1257,7 +1271,7 @@
               borderRadius: 4
             },
             {
-              label: 'Pendentes (TEL)',
+              label: 'Pendentes',
               data: contagemPend,
               backgroundColor: '#f59e0b',
               borderRadius: 4
@@ -1465,7 +1479,8 @@
         } else if (r.isExec) {
           situacaoBadge = `<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">Executada</span>`;
         } else {
-          situacaoBadge = `<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700">Pendente (TEL)</span>`;
+          const gestorLabel = r.gestor ? ` (${r.gestor})` : '';
+          situacaoBadge = `<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700">Pendente${gestorLabel}</span>`;
         }
 
         tr.innerHTML = `
@@ -1475,7 +1490,7 @@
           <td class="p-3">${r.equipamento || r.servico || '-'}</td>
           <td class="p-3">${r.tipoSite || '-'}</td>
           <td class="p-3 font-semibold text-slate-700">${r.estadoOS || '-'}</td>
-          <td class="p-3 font-bold ${r.gestor === 'TEL' ? 'text-amber-600' : 'text-emerald-600'}">${r.gestor || '-'}</td>
+          <td class="p-3 font-bold ${!r.isExec ? 'text-amber-600' : 'text-emerald-600'}">${r.gestor || '-'}</td>
           <td class="p-3 whitespace-nowrap">${situacaoBadge}</td>
           <td class="p-3 text-slate-500 whitespace-nowrap">${r.dtPrevista || '-'}</td>
         `;
