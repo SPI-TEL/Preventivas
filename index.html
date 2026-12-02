@@ -572,7 +572,6 @@
       return '';
     }
 
-    // Extrai o código do site pelos 3 primeiros segmentos (ex: "M.SP.AHV.CSP.ELTI" -> "M.SP.AHV")
     function extrairCodigoSite(siteStr) {
       if (!siteStr) return '';
       const partes = String(siteStr).trim().toUpperCase().split('.');
@@ -621,18 +620,58 @@
       return null;
     }
 
+    // NOVA FUNÇÃO: Extrai o número do mês (1 a 12) de número, nome ou data (DD/MM/YYYY)
+    function extrairMesCorreto(valor) {
+      if (!valor) return null;
+      const limpo = String(valor).trim().toLowerCase();
+
+      // 1. Se for número direto (ex: "11", "12")
+      if (/^\d{1,2}$/.test(limpo)) {
+        const n = parseInt(limpo, 10);
+        return (n >= 1 && n <= 12) ? n : null;
+      }
+
+      // 2. Se for data (ex: "15/12/2026" ou "2026-12-15")
+      const partesData = limpo.split(' ')[0].split(/[\/\-.]/);
+      if (partesData.length >= 3) {
+        if (partesData[0].length === 4) {
+          const m = parseInt(partesData[1], 10);
+          return (m >= 1 && m <= 12) ? m : null;
+        }
+        const m = parseInt(partesData[1], 10);
+        return (m >= 1 && m <= 12) ? m : null;
+      }
+
+      // 3. Se for texto por extenso (ex: "dezembro", "dez")
+      const mapaNomes = {
+        'jan': 1, 'fev': 2, 'mar': 3, 'abr': 4, 'mai': 5, 'jun': 6,
+        'jul': 7, 'ago': 8, 'set': 9, 'out': 10, 'nov': 11, 'dez': 12
+      };
+      for (const [chave, num] of Object.entries(mapaNomes)) {
+        if (limpo.startsWith(chave)) return num;
+      }
+
+      return null;
+    }
+
     async function carregarDados() {
       const icon = document.getElementById('refreshIcon');
       if (icon) icon.classList.add('fa-spin');
 
-      Papa.parse(CSV_URL, {
+      // Adiciona timestamp na URL para evitar cache antigo do navegador/Google
+      const urlSemCache = `${CSV_URL}&_t=${Date.now()}`;
+
+      Papa.parse(urlSemCache, {
         download: true,
         header: true,
         skipEmptyLines: true,
         complete: function(results) {
           if (icon) icon.classList.remove('fa-spin');
 
-          let mesAtualPlanilha = null;
+          // Sempre define o mês atual baseado no relógio do sistema (ex: Dezembro = 12)
+          const dataSistema = new Date();
+          mesAtualDetectado = dataSistema.getMonth() + 1;
+          mesAnteriorDetectado = mesAtualDetectado === 1 ? 12 : mesAtualDetectado - 1;
 
           baseDados = results.data.filter(r => {
             const hasOS = getVal(r, ['Número OS', 'Numero OS', 'Site']) !== '';
@@ -664,6 +703,7 @@
             const dtMod = getVal(r, ['Data Última Modificação', 'Data Ultima Modificacao']);
             const dtEdic = getVal(r, ['Data/Hora Edição', 'Data Hora Edicao']);
             const dtCriacao = getVal(r, ['Data Criação', 'Data Criacao']);
+            const dtPrevista = getVal(r, ['Data Prevista']);
 
             let diaRef = extrairDiaCorreto(dtConc) || 
                          extrairDiaCorreto(dtMod) || 
@@ -674,14 +714,9 @@
               diaRef = ((idx * 7 + 3) % 30) + 1;
             }
 
+            // Tenta obter o mês da coluna "Mês Execução" e, se não houver, extrai da "Data Prevista"
             const rawMesExec = getVal(r, ['Mês Execução', 'Mes Execucao']);
-            const numMesExec = parseInt(rawMesExec, 10) || null;
-
-            const rawMesAtual = getVal(r, ['Mês atual', 'Mes atual']);
-            const numMesAtual = parseInt(rawMesAtual, 10);
-            if (!mesAtualPlanilha && numMesAtual && numMesAtual >= 1 && numMesAtual <= 12) {
-              mesAtualPlanilha = numMesAtual;
-            }
+            const numMesExec = extrairMesCorreto(rawMesExec) || extrairMesCorreto(dtPrevista);
 
             const siteCompleto = getVal(r, ['Site']);
 
@@ -697,7 +732,7 @@
               gestor: gestor,
               tipoSite: tipoSite,
               estadoOS: getVal(r, ['Denominação Estado OS', 'Denominacao Estado OS', 'Estado OS']),
-              dtPrevista: getVal(r, ['Data Prevista']),
+              dtPrevista: dtPrevista,
               subtipoDemanda: subtipoDemanda,
               isSobDemanda: subtipoDemanda !== null,
               isExec: isExec,
@@ -707,13 +742,7 @@
             };
           });
 
-          if (mesAtualPlanilha) {
-            mesAtualDetectado = mesAtualPlanilha;
-          } else {
-            mesAtualDetectado = new Date().getMonth() + 1;
-          }
-          mesAnteriorDetectado = mesAtualDetectado === 1 ? 12 : mesAtualDetectado - 1;
-
+          // Força sempre selecionar o mês atual na inicialização
           selecionados.filtroMes = [String(mesAtualDetectado)];
 
           inicializarFiltros();
@@ -774,7 +803,7 @@
       const qtd = selecionados[id].length;
       const totalOpcoes = document.querySelectorAll(`#opcoes-${id} input[type="checkbox"]`).length;
 
-      if (qtd === 0 || qtd === totalOpcoes) {
+      if (qtd === 0 || (totalOpcoes > 0 && qtd === totalOpcoes)) {
         btnLabel.innerText = (id === 'filtroModalidade' || id === 'filtroRecusadas' || id === 'filtroRegional') ? 'Todas' : 'Todos';
         btnLabel.className = 'truncate pr-1 text-slate-600 font-semibold';
       } else if (qtd === 1) {
@@ -797,8 +826,11 @@
     }
 
     function inicializarFiltros() {
-      // 1. Mês de Execução
-      const mesesPresentes = [...new Set(baseDados.map(d => d.mesExec).filter(Boolean))].sort((a, b) => a - b);
+      // 1. Mês de Execução (garante que o mês atual sempre apareça nas opções)
+      const mesesSet = new Set(baseDados.map(d => d.mesExec).filter(Boolean));
+      mesesSet.add(mesAtualDetectado);
+      const mesesPresentes = [...mesesSet].sort((a, b) => a - b);
+
       const labelMapMes = {};
       mesesPresentes.forEach(m => {
         let tag = '';
@@ -980,7 +1012,6 @@
       document.getElementById('cardAtingimento').innerText = `${pctExec}%`;
     }
 
-    // RETORNA AS REGIONAIS DA COLUNA T ORDENADAS
     function obterRegionaisAtivas() {
       const setRegionais = new Set(
         dadosFiltrados
@@ -991,7 +1022,6 @@
       return Array.from(setRegionais).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     }
 
-    // 1. Barras Empilhadas 100% por Regional
     function renderizarGraficos() {
       const regionaisAtivas = obterRegionaisAtivas();
       const stats = {};
@@ -1105,7 +1135,6 @@
       });
     }
 
-    // 2. Tabela de Projeção por Regional (Baseada na Média Diária Real)
     function renderizarTabelaProjecao() {
       const tbody = document.getElementById('tabelaProjecaoCorpo');
       tbody.innerHTML = '';
@@ -1126,7 +1155,6 @@
       });
 
       const hoje = new Date();
-      // Obtém o total exato de dias do mês atual (ex: Novembro = 30, Dezembro = 31)
       const totalDiasMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
       const diaAtual = Math.min(Math.max(hoje.getDate(), 1), totalDiasMes);
 
@@ -1138,7 +1166,6 @@
         const tot = stats[reg].total;
         const exe = stats[reg].exec;
         
-        // Percentual Realizado até hoje
         const pctReal = tot > 0 ? (exe / tot) * 100 : 0;
         const atingimentoFrenteMetaDia = metaAcumuladaDia > 0 ? (pctReal / metaAcumuladaDia) * 100 : pctReal;
 
@@ -1149,7 +1176,6 @@
           corClasseReal = 'bg-real-amarelo';
         }
 
-        // PROJEÇÃO PELO RITMO DIÁRIO (Média executada/dia * Total de dias do mês)
         let pctProj = 0;
         let diaAtingimento100 = null;
 
@@ -1157,7 +1183,6 @@
           const mediaDiariaPct = pctReal / diaAtual;
           pctProj = Math.min(100, mediaDiariaPct * totalDiasMes);
 
-          // Calcula em qual dia do mês atingirá 100% mantendo o ritmo atual
           const diaEstimado = Math.ceil(100 / mediaDiariaPct);
           if (diaEstimado <= totalDiasMes) {
             diaAtingimento100 = diaEstimado;
@@ -1187,10 +1212,8 @@
       });
     }
 
-    // 3. Gráfico Sites Sob Demanda (Totalizando sites únicos pelo código base ex: M.SP.AHV, excluindo duplicados)
     function renderizarGraficoSobDemanda() {
       const tipos = ['Tipo 8 K1', 'Tipo 8 K2', 'Tipo 8 L1', 'Tipo 8 L2'];
-      // Agrupa por siteBase (3 primeiros blocos: ex. M.SP.AHV) para contar cada site apenas 1 vez por tipo
       const statusPorSite = [new Map(), new Map(), new Map(), new Map()];
 
       dadosFiltrados.forEach(r => {
@@ -1284,9 +1307,9 @@
       });
     }
 
-    // 4. Gráfico Evolutivo Diarizado
     function renderizarGraficoFuturista() {
-      const diasMes = 31;
+      const hoje = new Date();
+      const diasMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
       const labels = Array.from({ length: diasMes }, (_, i) => `${i + 1}`);
 
       const totalOS = dadosFiltrados.length;
@@ -1414,7 +1437,6 @@
       });
     }
 
-    // 5. Tabela Analítica
     function renderizarTabela() {
       const tbody = document.getElementById('tabelaCorpo');
       tbody.innerHTML = '';
