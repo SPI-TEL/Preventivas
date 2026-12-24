@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Portal de Acompanhamento de Preventivas - SPI</title>
   
-  <!-- Tailwind CSS, Chart.js, PapaParse & FontAwesome -->
+  <!-- Tailwind CSS, Chart.js, PapaParse, ExcelJS & FontAwesome -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
   <style>
@@ -33,7 +34,7 @@
       top: 0;
       left: 0;
       right: 0;
-      height: 4px;
+      height: 3.5px;
     }
     .kpi-blue::before { background: #0284c7; }
     .kpi-cyan::before { background: #06b6d4; }
@@ -48,7 +49,7 @@
     }
     .kpi-recusadas::before {
       background: #ef4444;
-      height: 4px;
+      height: 3.5px;
     }
 
     /* Estilo da Tabela de Projeção */
@@ -198,9 +199,9 @@
           <span class="hidden md:inline">PDF</span>
         </button>
 
-        <button onclick="exportarCSV()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1.5 transition shadow-sm">
-          <i class="fa-solid fa-file-excel"></i>
-          <span class="hidden md:inline">Exportar</span>
+        <button onclick="exportarExcelComGraficos()" id="btnExportar" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1.5 transition shadow-sm" title="Exporta planilha Excel com aba Dashboard (KPIs + Gráficos) e aba Base de Dados">
+          <i class="fa-solid fa-file-excel" id="iconExportar"></i>
+          <span class="hidden md:inline" id="txtExportar">Exportar (.xlsx)</span>
         </button>
       </div>
     </div>
@@ -220,30 +221,30 @@
       </div>
     </div>
 
-    <!-- CARDS TOTALIZADORES (ALINHADOS E COM BARRA DE PROGRESSO) -->
+    <!-- CARDS TOTALIZADORES (FONTES REDUZIDAS E ALINHAMENTO UNIFORME) -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 items-stretch">
       
       <!-- Total Carteira -->
-      <div class="card-kpi kpi-blue p-3 flex flex-col justify-between">
+      <div class="card-kpi kpi-blue p-2.5 flex flex-col justify-between">
         <div class="flex justify-between items-center">
-          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Total Carteira</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Carteira</span>
           <i class="fa-solid fa-list-check text-sky-500 text-xs"></i>
         </div>
-        <div class="my-1.5">
-          <span id="cardTotalOS" class="text-2xl lg:text-[26px] font-black text-slate-800 leading-none">0</span>
+        <div class="my-1">
+          <span id="cardTotalOS" class="text-lg lg:text-xl font-black text-slate-800 leading-none">0</span>
         </div>
-        <p class="text-[10px] text-slate-400 font-medium">Programadas + Rec. D+20</p>
+        <p class="text-[9.5px] text-slate-400 font-medium">Programadas + Rec. D+20</p>
       </div>
 
       <!-- Executadas -->
-      <div class="card-kpi kpi-emerald p-3 flex flex-col justify-between">
+      <div class="card-kpi kpi-emerald p-2.5 flex flex-col justify-between">
         <div class="flex justify-between items-center">
-          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Executadas</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Executadas</span>
           <i class="fa-solid fa-circle-check text-emerald-500 text-xs"></i>
         </div>
-        <div class="my-1.5 flex items-baseline justify-between">
-          <span id="cardExecutadas" class="text-2xl lg:text-[26px] font-black text-emerald-600 leading-none">0</span>
-          <span id="cardPctExecutadas" class="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">0.0%</span>
+        <div class="my-1 flex items-baseline justify-between">
+          <span id="cardExecutadas" class="text-lg lg:text-xl font-black text-emerald-600 leading-none">0</span>
+          <span id="cardPctExecutadas" class="text-[10.5px] font-extrabold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">0.0%</span>
         </div>
         <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
           <div id="barExecutadas" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
@@ -251,14 +252,14 @@
       </div>
 
       <!-- Pendentes -->
-      <div class="card-kpi kpi-amber p-3 flex flex-col justify-between">
+      <div class="card-kpi kpi-amber p-2.5 flex flex-col justify-between">
         <div class="flex justify-between items-center">
-          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Pendentes</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Pendentes</span>
           <i class="fa-solid fa-hourglass-half text-amber-500 text-xs"></i>
         </div>
-        <div class="my-1.5 flex items-baseline justify-between">
-          <span id="cardPendentes" class="text-2xl lg:text-[26px] font-black text-amber-500 leading-none">0</span>
-          <span id="cardPctPendentes" class="text-xs font-extrabold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">0.0%</span>
+        <div class="my-1 flex items-baseline justify-between">
+          <span id="cardPendentes" class="text-lg lg:text-xl font-black text-amber-500 leading-none">0</span>
+          <span id="cardPctPendentes" class="text-[10.5px] font-extrabold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">0.0%</span>
         </div>
         <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
           <div id="barPendentes" class="bg-amber-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
@@ -266,26 +267,26 @@
       </div>
 
       <!-- Sob Demanda -->
-      <div class="card-kpi kpi-purple p-3 flex flex-col justify-between">
+      <div class="card-kpi kpi-purple p-2.5 flex flex-col justify-between">
         <div class="flex justify-between items-center">
-          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Sob Demanda</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Sob Demanda</span>
           <i class="fa-solid fa-screwdriver-wrench text-purple-500 text-xs"></i>
         </div>
-        <div class="my-1.5 flex items-baseline justify-between">
-          <span id="cardSobDemanda" class="text-2xl lg:text-[26px] font-black text-purple-600 leading-none">0</span>
-          <span id="cardPctSobDemanda" class="text-[11px] font-extrabold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">0%</span>
+        <div class="my-1 flex items-baseline justify-between">
+          <span id="cardSobDemanda" class="text-lg lg:text-xl font-black text-purple-600 leading-none">0</span>
+          <span id="cardPctSobDemanda" class="text-[10.5px] font-extrabold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">0%</span>
         </div>
-        <p class="text-[10px] text-slate-400 font-medium">Sites K1, K2, L1 e L2</p>
+        <p class="text-[9.5px] text-slate-400 font-medium">Sites K1, K2, L1 e L2</p>
       </div>
 
       <!-- Total Recusadas -->
-      <div class="card-kpi kpi-recusadas p-3 flex flex-col justify-between">
+      <div class="card-kpi kpi-recusadas p-2.5 flex flex-col justify-between">
         <div class="flex justify-between items-center">
-          <span class="text-[10.5px] font-black uppercase tracking-wider text-red-600">Total Recusadas</span>
+          <span class="text-[10px] font-black uppercase tracking-wider text-red-600">Total Recusadas</span>
           <i class="fa-solid fa-ban text-red-500 text-xs"></i>
         </div>
         <div class="my-1 flex items-baseline space-x-2">
-          <span id="cardRecusadas" class="text-2xl lg:text-[26px] font-black text-red-600 leading-none">0</span>
+          <span id="cardRecusadas" class="text-lg lg:text-xl font-black text-red-600 leading-none">0</span>
           <span id="cardPctRecusadas" class="text-[10px] font-extrabold text-red-700 bg-red-100 px-1.5 py-0.5 rounded border border-red-200">0.0%</span>
         </div>
         <div class="flex flex-wrap justify-between items-center gap-1 text-[9.5px] font-bold pt-1 border-t border-red-200/70">
@@ -296,14 +297,14 @@
       </div>
 
       <!-- Atingimento Real (com marcador da meta do dia) -->
-      <div id="cardAtingimentoBox" class="card-kpi kpi-cyan p-3 flex flex-col justify-between">
+      <div id="cardAtingimentoBox" class="card-kpi kpi-cyan p-2.5 flex flex-col justify-between">
         <div class="flex justify-between items-center">
-          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Atingimento Real</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Atingimento Real</span>
           <i id="iconAtingimento" class="fa-solid fa-chart-line text-cyan-500 text-xs"></i>
         </div>
-        <div class="my-1.5 flex items-baseline justify-between">
-          <span id="cardAtingimento" class="text-2xl lg:text-[26px] font-black text-cyan-600 leading-none">0%</span>
-          <span id="cardMetaDiaTag" class="text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">Meta: --%</span>
+        <div class="my-1 flex items-baseline justify-between">
+          <span id="cardAtingimento" class="text-lg lg:text-xl font-black text-cyan-600 leading-none">0%</span>
+          <span id="cardMetaDiaTag" class="text-[9.5px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">Meta: --%</span>
         </div>
         <div class="relative w-full bg-slate-100 rounded-full h-1.5">
           <div id="barAtingimento" class="bg-cyan-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
@@ -313,25 +314,14 @@
 
     </div>
 
-    <!-- FILTROS DE PESQUISA COMPACTOS -->
-    <div id="secaoFiltros" class="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-sm relative z-30">
-      <div class="flex justify-between items-center mb-2">
-        <div class="flex items-center space-x-2 text-slate-700 text-[11px] font-bold uppercase tracking-wider">
-          <i class="fa-solid fa-filter text-blue-600"></i>
-          <span>Filtros (Multi-Seleção)</span>
-        </div>
-        <button onclick="limparFiltros()" class="text-[11px] text-blue-600 hover:text-blue-800 flex items-center space-x-1 font-bold transition">
-          <i class="fa-solid fa-rotate-left"></i>
-          <span>Limpar Filtros</span>
-        </button>
-      </div>
-
-      <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
+    <!-- FILTROS DE PESQUISA (ESTREITADO - SEM CABEÇALHO DE TÍTULO) -->
+    <div id="secaoFiltros" class="bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm relative z-30">
+      <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2 items-end">
         
         <!-- 1. MÊS DE EXECUÇÃO -->
         <div class="relative multi-select-container" id="container-filtroMes">
-          <label class="block text-[9.5px] font-bold uppercase text-slate-400 mb-0.5">Mês Execução</label>
-          <button type="button" onclick="alternarDropdown('filtroMes')" class="w-full text-left text-[11.5px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
+          <label class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Mês Execução</label>
+          <button type="button" onclick="alternarDropdown('filtroMes')" class="w-full text-left text-[11px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
             <span class="truncate pr-1 text-slate-700 font-semibold" id="label-filtroMes">Todos</span>
             <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
           </button>
@@ -346,8 +336,8 @@
 
         <!-- 2. COORDENAÇÃO (COLUNA Z) -->
         <div class="relative multi-select-container" id="container-filtroCoordenacao">
-          <label class="block text-[9.5px] font-bold uppercase text-slate-400 mb-0.5">Coordenação (Col. Z)</label>
-          <button type="button" onclick="alternarDropdown('filtroCoordenacao')" class="w-full text-left text-[11.5px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
+          <label class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Coordenação (Col. Z)</label>
+          <button type="button" onclick="alternarDropdown('filtroCoordenacao')" class="w-full text-left text-[11px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
             <span class="truncate pr-1 text-slate-700 font-semibold" id="label-filtroCoordenacao">Todos</span>
             <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
           </button>
@@ -362,8 +352,8 @@
 
         <!-- 3. REGIONAL (COLUNA T) -->
         <div class="relative multi-select-container" id="container-filtroRegional">
-          <label class="block text-[9.5px] font-bold uppercase text-slate-400 mb-0.5">Regional (Col. T)</label>
-          <button type="button" onclick="alternarDropdown('filtroRegional')" class="w-full text-left text-[11.5px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
+          <label class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Regional (Col. T)</label>
+          <button type="button" onclick="alternarDropdown('filtroRegional')" class="w-full text-left text-[11px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
             <span class="truncate pr-1 text-slate-700 font-semibold" id="label-filtroRegional">Todas</span>
             <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
           </button>
@@ -378,8 +368,8 @@
 
         <!-- 4. FILTRO RECUSADAS -->
         <div class="relative multi-select-container" id="container-filtroRecusadas">
-          <label class="block text-[9.5px] font-bold uppercase text-slate-400 mb-0.5">Recusadas</label>
-          <button type="button" onclick="alternarDropdown('filtroRecusadas')" class="w-full text-left text-[11.5px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
+          <label class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Recusadas</label>
+          <button type="button" onclick="alternarDropdown('filtroRecusadas')" class="w-full text-left text-[11px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
             <span class="truncate pr-1 text-slate-700 font-semibold" id="label-filtroRecusadas">Todas</span>
             <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
           </button>
@@ -394,8 +384,8 @@
 
         <!-- 5. AGUARD. APROV. SUP -->
         <div class="relative multi-select-container" id="container-filtroAguardAprov">
-          <label class="block text-[9.5px] font-bold uppercase text-slate-400 mb-0.5">Aguard. Aprov. Sup</label>
-          <button type="button" onclick="alternarDropdown('filtroAguardAprov')" class="w-full text-left text-[11.5px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
+          <label class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Aguard. Aprov. Sup</label>
+          <button type="button" onclick="alternarDropdown('filtroAguardAprov')" class="w-full text-left text-[11px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
             <span class="truncate pr-1 text-slate-700 font-semibold" id="label-filtroAguardAprov">Todos</span>
             <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
           </button>
@@ -410,8 +400,8 @@
 
         <!-- 6. MODALIDADE -->
         <div class="relative multi-select-container" id="container-filtroModalidade">
-          <label class="block text-[9.5px] font-bold uppercase text-slate-400 mb-0.5">Modalidade</label>
-          <button type="button" onclick="alternarDropdown('filtroModalidade')" class="w-full text-left text-[11.5px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
+          <label class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Modalidade</label>
+          <button type="button" onclick="alternarDropdown('filtroModalidade')" class="w-full text-left text-[11px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
             <span class="truncate pr-1 text-slate-700 font-semibold" id="label-filtroModalidade">Todas</span>
             <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
           </button>
@@ -424,12 +414,17 @@
           </div>
         </div>
 
-        <!-- 7. BUSCA LIVRE -->
+        <!-- 7. BUSCA LIVRE + LIMPAR FILTROS -->
         <div>
-          <label class="block text-[9.5px] font-bold uppercase text-slate-400 mb-0.5">Busca Livre</label>
-          <div class="relative">
-            <input type="text" id="filtroBusca" oninput="aplicarFiltros()" placeholder="OS, Site, Ação..." class="w-full text-[11.5px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 pl-6 font-medium focus:ring-2 focus:ring-blue-500 outline-none">
-            <i class="fa-solid fa-magnifying-glass absolute left-2 top-2 text-slate-400 text-[10px]"></i>
+          <label class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Busca Livre</label>
+          <div class="flex items-center space-x-1">
+            <div class="relative flex-1">
+              <input type="text" id="filtroBusca" oninput="aplicarFiltros()" placeholder="OS, Site, Ação..." class="w-full text-[11px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 pl-6 font-medium focus:ring-2 focus:ring-blue-500 outline-none">
+              <i class="fa-solid fa-magnifying-glass absolute left-2 top-1.5 text-slate-400 text-[10px]"></i>
+            </div>
+            <button onclick="limparFiltros()" title="Limpar todos os filtros" class="px-2 py-1 bg-slate-100 hover:bg-blue-50 text-blue-600 border border-slate-200 rounded-lg text-[11px] font-bold transition">
+              <i class="fa-solid fa-rotate-left"></i>
+            </button>
           </div>
         </div>
 
@@ -1085,18 +1080,18 @@
       const icon = document.getElementById('iconAtingimento');
 
       if (atingimentoVsMeta >= 80) {
-        box.className = 'card-kpi kpi-emerald p-3 flex flex-col justify-between';
-        txtVal.className = 'text-2xl lg:text-[26px] font-black text-emerald-600 leading-none';
+        box.className = 'card-kpi kpi-emerald p-2.5 flex flex-col justify-between';
+        txtVal.className = 'text-lg lg:text-xl font-black text-emerald-600 leading-none';
         bar.className = 'bg-emerald-500 h-1.5 rounded-full transition-all duration-500';
         icon.className = 'fa-solid fa-chart-line text-emerald-500 text-xs';
       } else if (atingimentoVsMeta >= 60) {
-        box.className = 'card-kpi kpi-amber p-3 flex flex-col justify-between';
-        txtVal.className = 'text-2xl lg:text-[26px] font-black text-amber-500 leading-none';
+        box.className = 'card-kpi kpi-amber p-2.5 flex flex-col justify-between';
+        txtVal.className = 'text-lg lg:text-xl font-black text-amber-500 leading-none';
         bar.className = 'bg-amber-500 h-1.5 rounded-full transition-all duration-500';
         icon.className = 'fa-solid fa-chart-line text-amber-500 text-xs';
       } else {
-        box.className = 'card-kpi kpi-red p-3 flex flex-col justify-between';
-        txtVal.className = 'text-2xl lg:text-[26px] font-black text-red-600 leading-none';
+        box.className = 'card-kpi kpi-red p-2.5 flex flex-col justify-between';
+        txtVal.className = 'text-lg lg:text-xl font-black text-red-600 leading-none';
         bar.className = 'bg-red-500 h-1.5 rounded-full transition-all duration-500';
         icon.className = 'fa-solid fa-chart-line text-red-500 text-xs';
       }
@@ -1304,7 +1299,6 @@
         tbody.appendChild(tr);
       });
 
-      // Linha de Total Geral (SPI)
       const pctRealGeral = somaTotal > 0 ? (somaExec / somaTotal) * 100 : 0;
       const atingGeralVsMeta = metaAcumuladaDia > 0 ? (pctRealGeral / metaAcumuladaDia) * 100 : pctRealGeral;
       let corGeralReal = 'bg-real-verde';
@@ -1620,20 +1614,201 @@
       renderizarTabela();
     }
 
-    function exportarCSV() {
+    // EXPORTAÇÃO EXCEL (.XLSX) COM ABA DASHBOARD (KPIS + GRÁFICOS) E ABA BASE DE DADOS
+    async function exportarExcelComGraficos() {
       if (!dadosFiltrados.length) return alert('Sem registros para exportar.');
-      const cabecalhos = ["Numero_OS", "Site", "Site_Base", "Regional", "Servico", "Tipo_Site", "Status_OS", "Aguard_Aprov_Sup", "Gestor", "Situacao", "Data_Prevista"];
-      const linhas = dadosFiltrados.map(d => [d.id, d.site, d.siteBase, `"${d.regional}"`, `"${d.servico}"`, `"${d.tipoSite}"`, `"${d.estadoOS}"`, `"${d.aguardAprovSup}"`, d.gestor, d.isRecusada ? (d.isD20MesAnterior ? 'Recusada (D+20 M-1)' : 'Recusada') : (d.isExec ? 'Executada' : 'Pendente'), d.dtPrevista]);
-      const conteudo = [cabecalhos.join(';'), ...linhas.map(e => e.join(';'))].join('\n');
-      
-      const blob = new Blob([conteudo], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.setAttribute('href', url);
-      link.setAttribute('download', `preventivas_export_${new Date().toISOString().slice(0, 10)}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+
+      const btn = document.getElementById('btnExportar');
+      const icon = document.getElementById('iconExportar');
+      const txt = document.getElementById('txtExportar');
+      btn.disabled = true;
+      icon.className = 'fa-solid fa-spinner fa-spin';
+      if (txt) txt.innerText = 'Gerando...';
+
+      try {
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'Portal Preventivas SPI';
+        wb.created = new Date();
+
+        // === ABA 1: DASHBOARD ===
+        const wsDash = wb.addWorksheet('Dashboard', { views: [{ showGridLines: true }] });
+
+        // Largura das colunas para os 6 KPIs
+        for (let c = 1; c <= 6; c++) {
+          wsDash.getColumn(c).width = 24;
+        }
+
+        // Título
+        wsDash.mergeCells('A1:F1');
+        const titleCell = wsDash.getCell('A1');
+        titleCell.value = 'DASHBOARD GERENCIAL — CONTROLE DE PREVENTIVAS (SPI)';
+        titleCell.font = { name: 'Inter', size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
+        titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+        titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+        wsDash.getRow(1).height = 34;
+
+        // Subtítulo com data e total
+        wsDash.mergeCells('A2:F2');
+        const subCell = wsDash.getCell('A2');
+        const agora = new Date();
+        subCell.value = `Gerado em ${agora.toLocaleDateString('pt-BR')}, ${agora.toLocaleTimeString('pt-BR')} • Total de registros filtrados: ${dadosFiltrados.length.toLocaleString('pt-BR')}`;
+        subCell.font = { name: 'Inter', size: 10, italic: true, color: { argb: 'FF475569' } };
+        subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+        subCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+        wsDash.getRow(2).height = 20;
+
+        wsDash.getRow(3).height = 10;
+
+        // KPIs
+        const total = dadosFiltrados.length;
+        const exec = dadosFiltrados.filter(d => d.isExec).length;
+        const pend = total - exec;
+        const sob = dadosFiltrados.filter(d => d.isSobDemanda).length;
+        const rec = dadosFiltrados.filter(d => d.isRecusada).length;
+        const pctExec = total > 0 ? ((exec / total) * 100).toFixed(1) : '0.0';
+        const pctPend = total > 0 ? ((pend / total) * 100).toFixed(1) : '0.0';
+        const pctSob = total > 0 ? ((sob / total) * 100).toFixed(0) : '0';
+        const pctRec = total > 0 ? ((rec / total) * 100).toFixed(1) : '0.0';
+
+        const kpis = [
+          { label: 'TOTAL CARTEIRA', val: total.toLocaleString('pt-BR'), color: 'FF0284C7', border: 'FF0284C7' },
+          { label: 'EXECUTADAS', val: `${exec.toLocaleString('pt-BR')} (${pctExec}%)`, color: 'FF10B981', border: 'FF10B981' },
+          { label: 'PENDENTES', val: `${pend.toLocaleString('pt-BR')} (${pctPend}%)`, color: 'FFF59E0B', border: 'FFF59E0B' },
+          { label: 'SOB DEMANDA', val: `${sob.toLocaleString('pt-BR')} (${pctSob}%)`, color: 'FF8B5CF6', border: 'FF8B5CF6' },
+          { label: 'TOTAL RECUSADAS', val: `${rec.toLocaleString('pt-BR')} (${pctRec}%)`, color: 'FFEF4444', border: 'FFEF4444' },
+          { label: 'ATINGIMENTO REAL', val: `${pctExec}%`, color: 'FF06B6D4', border: 'FF06B6D4' }
+        ];
+
+        wsDash.getRow(4).height = 20;
+        wsDash.getRow(5).height = 28;
+
+        kpis.forEach((k, i) => {
+          const col = i + 1;
+          const cLabel = wsDash.getCell(4, col);
+          cLabel.value = k.label;
+          cLabel.font = { name: 'Inter', size: 9.5, bold: true, color: { argb: 'FF475569' } };
+          cLabel.alignment = { horizontal: 'center', vertical: 'middle' };
+          cLabel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+          cLabel.border = {
+            top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+            left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+            right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+          };
+
+          const cVal = wsDash.getCell(5, col);
+          cVal.value = k.val;
+          cVal.font = { name: 'Inter', size: 12, bold: true, color: { argb: k.color } };
+          cVal.alignment = { horizontal: 'center', vertical: 'middle' };
+          cVal.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+          cVal.border = {
+            bottom: { style: 'medium', color: { argb: k.border } },
+            left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+            right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+          };
+        });
+
+        // Capturar os gráficos em PNG base64 com fundo branco
+        const canvasParaBase64 = (canvasId) => {
+          const orig = document.getElementById(canvasId);
+          if (!orig) return null;
+          const temp = document.createElement('canvas');
+          temp.width = orig.width;
+          temp.height = orig.height;
+          const ctx = temp.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, temp.width, temp.height);
+          ctx.drawImage(orig, 0, 0);
+          return temp.toDataURL('image/png');
+        };
+
+        const imgRegional = canvasParaBase64('chartStackedRegional');
+        const imgDemanda = canvasParaBase64('chartSobDemandaTipos');
+        const imgDiarizado = canvasParaBase64('chartDiarizado');
+
+        // Títulos dos gráficos na planilha
+        wsDash.mergeCells('A7:C7');
+        const tG1 = wsDash.getCell('A7');
+        tG1.value = 'PREVENTIVAS POR REGIONAL (EMPILHADO 100%)';
+        tG1.font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+        tG1.alignment = { horizontal: 'center', vertical: 'middle' };
+
+        wsDash.mergeCells('D7:F7');
+        const tG2 = wsDash.getCell('D7');
+        tG2.value = 'SITES SOB DEMANDA (K1, K2, L1, L2)';
+        tG2.font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+        tG2.alignment = { horizontal: 'center', vertical: 'middle' };
+
+        if (imgRegional) {
+          const id1 = wb.addImage({ base64: imgRegional, extension: 'png' });
+          wsDash.addImage(id1, { tl: { col: 0, row: 7 }, br: { col: 3, row: 21 } });
+        }
+        if (imgDemanda) {
+          const id2 = wb.addImage({ base64: imgDemanda, extension: 'png' });
+          wsDash.addImage(id2, { tl: { col: 3, row: 7 }, br: { col: 6, row: 21 } });
+        }
+
+        wsDash.mergeCells('A23:F23');
+        const tG3 = wsDash.getCell('A23');
+        tG3.value = 'GRÁFICO EVOLUTIVO DIARIZADO • ESTOQUE, PRODUÇÃO & META';
+        tG3.font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+        tG3.alignment = { horizontal: 'center', vertical: 'middle' };
+
+        if (imgDiarizado) {
+          const id3 = wb.addImage({ base64: imgDiarizado, extension: 'png' });
+          wsDash.addImage(id3, { tl: { col: 0, row: 23 }, br: { col: 6, row: 38 } });
+        }
+
+        // === ABA 2: BASE_DADOS ===
+        const wsBase = wb.addWorksheet('Base_Dados');
+        const headers = [
+          'Nº OS', 'Site', 'Site Base', 'Regional', 'Coordenação',
+          'Serviço / Equipamento', 'Tipo de Site', 'Status OS',
+          'Aguard. Aprov. Sup', 'Gestor', 'Situação', 'Data Prevista'
+        ];
+        wsBase.addRow(headers);
+
+        const hRow = wsBase.getRow(1);
+        hRow.height = 22;
+        hRow.eachCell((cell) => {
+          cell.font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+          cell.alignment = { vertical: 'middle', horizontal: 'center' };
+        });
+
+        dadosFiltrados.forEach(d => {
+          const situacao = d.isRecusada
+            ? (d.isD20MesAnterior ? 'Recusada (D+20 M-1)' : 'Recusada')
+            : (d.isExec ? 'Executada' : 'Pendente');
+          wsBase.addRow([
+            d.id, d.site, d.siteBase, d.regional, d.coordenacao,
+            d.equipamento || d.servico, d.tipoSite, d.estadoOS,
+            d.aguardAprovSup, d.gestor, situacao, d.dtPrevista
+          ]);
+        });
+
+        wsBase.autoFilter = 'A1:L1';
+        const larguras = [15, 22, 16, 12, 22, 28, 18, 28, 18, 12, 20, 14];
+        larguras.forEach((w, idx) => { wsBase.getColumn(idx + 1).width = w; });
+
+        // Download do arquivo
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `preventivas_dashboard_${agora.toISOString().slice(0, 10)}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        console.error('Erro ao gerar Excel:', err);
+        alert('Ocorreu um erro ao gerar o arquivo Excel.');
+      } finally {
+        btn.disabled = false;
+        icon.className = 'fa-solid fa-file-excel';
+        if (txt) txt.innerText = 'Exportar (.xlsx)';
+      }
     }
 
     window.addEventListener('DOMContentLoaded', carregarDados);
