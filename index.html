@@ -17,11 +17,15 @@
     
     .card-kpi {
       background: #ffffff;
-      border-radius: 0.75rem;
+      border-radius: 0.65rem;
       border: 1px solid #e2e8f0;
-      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
       position: relative;
       overflow: hidden;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .card-kpi:hover {
+      box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.08);
     }
     .card-kpi::before {
       content: '';
@@ -36,6 +40,7 @@
     .kpi-purple::before { background: #a855f7; }
     .kpi-emerald::before { background: #10b981; }
     .kpi-amber::before { background: #f59e0b; }
+    .kpi-red::before { background: #ef4444; }
     
     .kpi-recusadas {
       background: linear-gradient(180deg, #ffffff 0%, #fef2f2 100%);
@@ -49,50 +54,67 @@
     /* Estilo da Tabela de Projeção */
     .tabela-projecao {
       border-collapse: separate;
-      border-spacing: 0 3px;
+      border-spacing: 0 2px;
     }
     .tabela-projecao thead th {
-      background-color: #d1d5db;
-      color: #111827;
+      background-color: #e2e8f0;
+      color: #0f172a;
       font-weight: 800;
-      font-size: 10.5px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
       padding: 6px 6px;
       text-align: right;
       white-space: nowrap;
     }
     .tabela-projecao thead th:first-child {
       text-align: center;
-      width: 28%;
+      width: 26%;
+      border-top-left-radius: 4px;
+      border-bottom-left-radius: 4px;
     }
-    .tabela-projecao tbody td {
-      padding: 5px 6px;
+    .tabela-projecao thead th:last-child {
+      border-top-right-radius: 4px;
+      border-bottom-right-radius: 4px;
+    }
+    .tabela-projecao tbody td,
+    .tabela-projecao tfoot td {
+      padding: 4.5px 6px;
       font-size: 11px;
-      font-family: monospace;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-weight: 700;
       text-align: right;
       white-space: nowrap;
     }
-    .tabela-projecao tbody td:first-child {
+    .tabela-projecao tbody td:first-child,
+    .tabela-projecao tfoot td:first-child {
       font-family: 'Inter', sans-serif;
       text-align: center;
-      font-weight: 700;
-      background: #ffffff;
+      font-weight: 800;
+      background: #f8fafc;
       color: #1e293b;
+      border-left: 2px solid #cbd5e1;
     }
-
-    .linha-destaque-top {
-      border-top: 1.5px dotted #64748b;
+    .tabela-projecao tfoot td {
+      border-top: 2px solid #334155;
+      font-size: 11.5px;
+      font-weight: 900;
+    }
+    .tabela-projecao tfoot td:first-child {
+      background: #0f172a;
+      color: #ffffff;
+      border-left: 2px solid #0f172a;
     }
 
     /* Cores das Metas e Desempenho */
-    .bg-real-verde      { background-color: #86efac; color: #064e3b; }
-    .bg-real-amarelo    { background-color: #fde047; color: #713f12; }
-    .bg-real-roxo       { background-color: #d8b4fe; color: #3b0764; }
-    .bg-real-vermelho   { background-color: #fca5a5; color: #7f1d1d; }
+    .bg-real-verde         { background-color: #86efac; color: #064e3b; }
+    .bg-real-amarelo       { background-color: #fde047; color: #713f12; }
+    .bg-real-roxo          { background-color: #d8b4fe; color: #3b0764; }
+    .bg-real-vermelho      { background-color: #fca5a5; color: #7f1d1d; }
     .bg-meta-amarelo-claro { background-color: #fef9c3; color: #854d0e; }
 
     .table-container {
-      max-height: 540px;
+      max-height: 480px;
       overflow-y: auto;
     }
     .table-container thead th {
@@ -106,175 +128,212 @@
 
     /* Dropdown Multi-Select */
     .dropdown-menu-custom {
-      max-height: 250px;
+      max-height: 240px;
       overflow-y: auto;
       scrollbar-width: thin;
     }
-    .dropdown-menu-custom::-webkit-scrollbar {
-      width: 5px;
-    }
+    .dropdown-menu-custom::-webkit-scrollbar { width: 5px; }
     .dropdown-menu-custom::-webkit-scrollbar-thumb {
       background-color: #cbd5e1;
       border-radius: 4px;
     }
+
+    /* Modo TV / Gestão à Vista */
+    body.modo-tv #secaoFiltros,
+    body.modo-tv #secaoTabelaAnalitica,
+    body.modo-tv #barraStatusRegras {
+      display: none !important;
+    }
+    body.modo-tv .grafico-principal-h {
+      height: 19rem !important;
+    }
+    body.modo-tv .grafico-diarizado-h {
+      height: 19rem !important;
+    }
+
+    @media print {
+      header button, #secaoFiltros { display: none !important; }
+      body { background: #ffffff !important; }
+    }
   </style>
 </head>
-<body class="min-h-screen pb-12">
+<body class="min-h-screen pb-8">
 
-  <!-- CABEÇALHO -->
-  <header class="bg-[#0f172a] text-white shadow-lg border-b border-slate-800">
-    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
+  <!-- CABEÇALHO COMPACTO -->
+  <header class="bg-[#0f172a] text-white shadow-md border-b border-slate-800 sticky top-0 z-40">
+    <div class="max-w-[1680px] mx-auto px-4 py-2 flex flex-wrap justify-between items-center gap-3">
       <div class="flex items-center space-x-3">
-        <div class="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-teal-400 border border-slate-700 shadow-inner">
-          <i class="fa-solid fa-clock-rotate-left text-lg"></i>
+        <div class="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center text-teal-400 border border-slate-700 shadow-inner">
+          <i class="fa-solid fa-gauge-high text-base"></i>
         </div>
         <div>
           <div class="flex items-center space-x-2">
-            <h1 class="text-lg font-black tracking-wider uppercase">Controle de Preventivas</h1>
-            <span class="bg-teal-900/80 text-teal-300 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-teal-500/30">Google Sheets Live &bull; SPI</span>
+            <h1 class="text-base font-black tracking-wider uppercase leading-none">Controle de Preventivas</h1>
+            <span class="bg-teal-900/80 text-teal-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-teal-500/30 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"></span> Live &bull; SPI
+            </span>
           </div>
-          <p class="text-xs text-slate-400">Contrato Vivo / TEL &bull; Acompanhamento Operacional, Projeções e Janela D+20 de Recusadas</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Contrato Vivo / TEL &bull; Gestão à Vista, Projeções e Janela D+20</p>
         </div>
       </div>
 
-      <div class="flex items-center space-x-4">
-        <div class="text-right hidden sm:block">
-          <p class="text-[10px] uppercase font-semibold text-slate-400">Última Sincronização</p>
-          <p id="clock" class="text-sm font-black font-mono text-white tracking-widest">--:--:--</p>
+      <div class="flex items-center space-x-2.5">
+        <div class="text-right hidden sm:block mr-2 pr-3 border-r border-slate-700">
+          <p class="text-[9px] uppercase font-semibold text-slate-400 leading-none">Sincronização</p>
+          <p id="clock" class="text-sm font-black font-mono text-white tracking-widest leading-tight mt-0.5">--:--:--</p>
         </div>
 
-        <button onclick="carregarDados()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 transition shadow">
+        <button onclick="alternarModoTV()" id="btnModoTV" class="px-3 py-1.5 bg-teal-700 hover:bg-teal-600 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1.5 transition border border-teal-500/40 shadow-sm" title="Oculta filtros e tabela para exibição em TV/Monitor">
+          <i class="fa-solid fa-tv" id="iconModoTV"></i>
+          <span id="txtModoTV">Modo TV</span>
+        </button>
+
+        <button onclick="carregarDados()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1.5 transition shadow-sm">
           <i class="fa-solid fa-arrows-rotate" id="refreshIcon"></i>
           <span>Sincronizar</span>
         </button>
 
-        <button onclick="window.print()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition border border-slate-700">
+        <button onclick="window.print()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-[11px] font-semibold flex items-center space-x-1.5 transition border border-slate-700">
           <i class="fa-solid fa-file-pdf"></i>
-          <span>Relatório / PDF</span>
+          <span class="hidden md:inline">PDF</span>
         </button>
 
-        <button onclick="exportarCSV()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 transition shadow">
+        <button onclick="exportarCSV()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1.5 transition shadow-sm">
           <i class="fa-solid fa-file-excel"></i>
-          <span>Exportar Base (.csv)</span>
+          <span class="hidden md:inline">Exportar</span>
         </button>
       </div>
     </div>
   </header>
 
-  <div class="max-w-[1600px] mx-auto px-4 mt-4 space-y-4">
+  <div class="max-w-[1680px] mx-auto px-4 mt-2.5 space-y-2.5">
 
-    <!-- BARRA DE STATUS -->
-    <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex flex-wrap justify-between items-center gap-2 border-l-4 border-l-red-500">
-      <div class="flex items-center space-x-2 text-xs text-slate-700">
-        <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
-        <span class="font-bold text-slate-900">Regras de Filtro:</span>
-        <span id="txtStatusConexao">OS Pai = "SIM" desconsiderada | Base consolidada por Regional (Coluna T) | Recusadas D+20 vigentes até dia 20.</span>
+    <!-- BARRA DE REGRAS ULTRA-COMPACTA -->
+    <div id="barraStatusRegras" class="bg-white rounded-lg border border-slate-200 px-3 py-1.5 shadow-sm flex flex-wrap justify-between items-center gap-2 border-l-4 border-l-red-500">
+      <div class="flex items-center space-x-2 text-[11px] text-slate-600">
+        <span class="font-bold text-slate-800"><i class="fa-solid fa-circle-info text-red-500 mr-1"></i>Regras:</span>
+        <span id="txtStatusConexao">OS Pai = "SIM" desconsiderada &bull; Regional (Col. T) &bull; Recusadas D+20 vigentes até dia 20.</span>
       </div>
-      <div class="flex items-center space-x-2 bg-amber-50 text-amber-800 text-xs px-3 py-1 rounded-full border border-amber-200 font-semibold">
+      <div class="flex items-center space-x-1.5 bg-amber-50 text-amber-800 text-[10.5px] px-2.5 py-0.5 rounded-full border border-amber-200 font-bold">
         <i class="fa-solid fa-calendar-day text-amber-500"></i>
-        <span>Prazo Máximo de Correção: Dia 20 do Mês Subsequente</span>
+        <span>Prazo D+20: Dia 20 do Mês Subsequente</span>
       </div>
     </div>
 
-    <!-- CARDS TOTALIZADORES -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-      <div class="card-kpi kpi-blue p-3.5 flex flex-col justify-between">
-        <div class="flex justify-between items-start">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Carteira</span>
-          <i class="fa-solid fa-list-check text-sky-500 text-sm"></i>
+    <!-- CARDS TOTALIZADORES (ALINHADOS E COM BARRA DE PROGRESSO) -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 items-stretch">
+      
+      <!-- Total Carteira -->
+      <div class="card-kpi kpi-blue p-3 flex flex-col justify-between">
+        <div class="flex justify-between items-center">
+          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Total Carteira</span>
+          <i class="fa-solid fa-list-check text-sky-500 text-xs"></i>
         </div>
-        <div class="my-2"><span id="cardTotalOS" class="text-2xl font-black text-slate-800">0</span></div>
+        <div class="my-1.5">
+          <span id="cardTotalOS" class="text-2xl lg:text-[26px] font-black text-slate-800 leading-none">0</span>
+        </div>
         <p class="text-[10px] text-slate-400 font-medium">Programadas + Rec. D+20</p>
       </div>
 
-      <div class="card-kpi kpi-emerald p-3.5 flex flex-col justify-between">
-        <div class="flex justify-between items-start">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Executadas</span>
-          <i class="fa-solid fa-circle-check text-emerald-500 text-sm"></i>
+      <!-- Executadas -->
+      <div class="card-kpi kpi-emerald p-3 flex flex-col justify-between">
+        <div class="flex justify-between items-center">
+          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Executadas</span>
+          <i class="fa-solid fa-circle-check text-emerald-500 text-xs"></i>
         </div>
-        <div class="my-2"><span id="cardExecutadas" class="text-2xl font-black text-emerald-600">0</span></div>
-        <div class="flex justify-between text-[10px]">
-          <span class="text-slate-400">Concluídas</span>
-          <span id="cardPctExecutadas" class="font-bold text-emerald-600">0.0%</span>
+        <div class="my-1.5 flex items-baseline justify-between">
+          <span id="cardExecutadas" class="text-2xl lg:text-[26px] font-black text-emerald-600 leading-none">0</span>
+          <span id="cardPctExecutadas" class="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">0.0%</span>
         </div>
-      </div>
-
-      <div class="card-kpi kpi-amber p-3.5 flex flex-col justify-between">
-        <div class="flex justify-between items-start">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Pendentes</span>
-          <i class="fa-solid fa-hourglass-half text-amber-500 text-sm"></i>
-        </div>
-        <div class="my-2"><span id="cardPendentes" class="text-2xl font-black text-amber-500">0</span></div>
-        <div class="flex justify-between text-[10px]">
-          <span class="text-slate-400">Em aberto</span>
-          <span id="cardPctPendentes" class="font-bold text-amber-600">0.0%</span>
+        <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+          <div id="barExecutadas" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
         </div>
       </div>
 
-      <div class="card-kpi kpi-purple p-3.5 flex flex-col justify-between">
-        <div class="flex justify-between items-start">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Sob Demanda</span>
-          <i class="fa-solid fa-screwdriver-wrench text-purple-500 text-sm"></i>
+      <!-- Pendentes -->
+      <div class="card-kpi kpi-amber p-3 flex flex-col justify-between">
+        <div class="flex justify-between items-center">
+          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Pendentes</span>
+          <i class="fa-solid fa-hourglass-half text-amber-500 text-xs"></i>
         </div>
-        <div class="my-2 flex items-baseline space-x-2">
-          <span id="cardSobDemanda" class="text-2xl font-black text-purple-600">0</span>
-          <span id="cardPctSobDemanda" class="text-[10px] font-bold text-purple-500 bg-purple-50 px-1 rounded">0%</span>
+        <div class="my-1.5 flex items-baseline justify-between">
+          <span id="cardPendentes" class="text-2xl lg:text-[26px] font-black text-amber-500 leading-none">0</span>
+          <span id="cardPctPendentes" class="text-xs font-extrabold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">0.0%</span>
         </div>
-        <p class="text-[10px] text-slate-400 font-medium">K1, K2, L1 e L2</p>
-      </div>
-
-      <div class="card-kpi kpi-recusadas p-3.5 flex flex-col justify-between">
-        <div class="flex justify-between items-start">
-          <span class="text-[11px] font-black uppercase tracking-wider text-red-600">Total Recusadas</span>
-          <i class="fa-solid fa-ban text-red-500 text-sm"></i>
-        </div>
-        <div class="my-1.5 flex items-baseline space-x-2">
-          <span id="cardRecusadas" class="text-2xl font-black text-red-600">0</span>
-          <span id="cardPctRecusadas" class="text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded">0.0%</span>
-        </div>
-        
-        <div class="text-[10px] font-semibold flex justify-between items-center text-slate-600">
-          <span id="cardRecusadasDetMes" class="text-red-600">Mês: 0</span>
-          <span id="cardRecusadasDetAnt" class="text-amber-800 font-bold bg-amber-100 px-1.5 py-0.5 rounded border border-amber-200">Mês anterior: 0</span>
-        </div>
-
-        <div class="mt-1 pt-1 border-t border-red-100 flex justify-between items-center text-[10px]">
-          <span class="text-slate-500 font-medium"><i class="fa-regular fa-clock mr-1 text-slate-400"></i>Dias restantes:</span>
-          <span id="cardDiasRestantes" class="font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">-- dias</span>
+        <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+          <div id="barPendentes" class="bg-amber-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
         </div>
       </div>
 
-      <div class="card-kpi kpi-cyan p-3.5 flex flex-col justify-between">
-        <div class="flex justify-between items-start">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Atingimento Real</span>
-          <i class="fa-solid fa-chart-line text-cyan-500 text-sm"></i>
+      <!-- Sob Demanda -->
+      <div class="card-kpi kpi-purple p-3 flex flex-col justify-between">
+        <div class="flex justify-between items-center">
+          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Sob Demanda</span>
+          <i class="fa-solid fa-screwdriver-wrench text-purple-500 text-xs"></i>
         </div>
-        <div class="my-2"><span id="cardAtingimento" class="text-2xl font-black text-cyan-600">0%</span></div>
-        <p class="text-[10px] text-slate-400 font-medium">Meta Global: 100%</p>
+        <div class="my-1.5 flex items-baseline justify-between">
+          <span id="cardSobDemanda" class="text-2xl lg:text-[26px] font-black text-purple-600 leading-none">0</span>
+          <span id="cardPctSobDemanda" class="text-[11px] font-extrabold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">0%</span>
+        </div>
+        <p class="text-[10px] text-slate-400 font-medium">Sites K1, K2, L1 e L2</p>
       </div>
+
+      <!-- Total Recusadas -->
+      <div class="card-kpi kpi-recusadas p-3 flex flex-col justify-between">
+        <div class="flex justify-between items-center">
+          <span class="text-[10.5px] font-black uppercase tracking-wider text-red-600">Total Recusadas</span>
+          <i class="fa-solid fa-ban text-red-500 text-xs"></i>
+        </div>
+        <div class="my-1 flex items-baseline space-x-2">
+          <span id="cardRecusadas" class="text-2xl lg:text-[26px] font-black text-red-600 leading-none">0</span>
+          <span id="cardPctRecusadas" class="text-[10px] font-extrabold text-red-700 bg-red-100 px-1.5 py-0.5 rounded border border-red-200">0.0%</span>
+        </div>
+        <div class="flex flex-wrap justify-between items-center gap-1 text-[9.5px] font-bold pt-1 border-t border-red-200/70">
+          <span id="cardRecusadasDetMes" class="text-red-700">Mês: 0</span>
+          <span id="cardRecusadasDetAnt" class="text-amber-800 bg-amber-100 px-1 rounded border border-amber-300">M-1: 0</span>
+          <span id="cardDiasRestantes" class="text-emerald-700 bg-emerald-50 px-1 rounded border border-emerald-200">--</span>
+        </div>
+      </div>
+
+      <!-- Atingimento Real (com marcador da meta do dia) -->
+      <div id="cardAtingimentoBox" class="card-kpi kpi-cyan p-3 flex flex-col justify-between">
+        <div class="flex justify-between items-center">
+          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Atingimento Real</span>
+          <i id="iconAtingimento" class="fa-solid fa-chart-line text-cyan-500 text-xs"></i>
+        </div>
+        <div class="my-1.5 flex items-baseline justify-between">
+          <span id="cardAtingimento" class="text-2xl lg:text-[26px] font-black text-cyan-600 leading-none">0%</span>
+          <span id="cardMetaDiaTag" class="text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">Meta: --%</span>
+        </div>
+        <div class="relative w-full bg-slate-100 rounded-full h-1.5">
+          <div id="barAtingimento" class="bg-cyan-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          <div id="marcadorMetaDia" class="absolute top-[-3px] h-3 w-[2px] bg-slate-800 rounded" style="left: 0%" title="Meta acumulada do dia"></div>
+        </div>
+      </div>
+
     </div>
 
-    <!-- FILTROS DE PESQUISA -->
-    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm relative z-30">
-      <div class="flex justify-between items-center mb-3">
-        <div class="flex items-center space-x-2 text-slate-800 text-xs font-bold uppercase tracking-wider">
+    <!-- FILTROS DE PESQUISA COMPACTOS -->
+    <div id="secaoFiltros" class="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-sm relative z-30">
+      <div class="flex justify-between items-center mb-2">
+        <div class="flex items-center space-x-2 text-slate-700 text-[11px] font-bold uppercase tracking-wider">
           <i class="fa-solid fa-filter text-blue-600"></i>
-          <span>Filtros de Pesquisa (Multi-Seleção)</span>
+          <span>Filtros (Multi-Seleção)</span>
         </div>
-        <button onclick="limparFiltros()" class="text-xs text-blue-600 hover:text-blue-800 flex items-center space-x-1 font-semibold transition">
+        <button onclick="limparFiltros()" class="text-[11px] text-blue-600 hover:text-blue-800 flex items-center space-x-1 font-bold transition">
           <i class="fa-solid fa-rotate-left"></i>
           <span>Limpar Filtros</span>
         </button>
       </div>
 
-      <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2.5">
+      <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
         
         <!-- 1. MÊS DE EXECUÇÃO -->
         <div class="relative multi-select-container" id="container-filtroMes">
-          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Mês Execução</label>
-          <button type="button" onclick="alternarDropdown('filtroMes')" class="w-full text-left text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
+          <label class="block text-[9.5px] font-bold uppercase text-slate-400 mb-0.5">Mês Execução</label>
+          <button type="button" onclick="alternarDropdown('filtroMes')" class="w-full text-left text-[11.5px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
             <span class="truncate pr-1 text-slate-700 font-semibold" id="label-filtroMes">Todos</span>
-            <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+            <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
           </button>
           <div id="dropdown-filtroMes" class="hidden absolute top-full left-0 mt-1 w-56 bg-white border border-slate-200 rounded-lg shadow-xl p-2 z-50">
             <div class="flex justify-between pb-1 mb-1 border-b border-slate-100 text-[10px] text-blue-600 font-bold">
@@ -287,10 +346,10 @@
 
         <!-- 2. COORDENAÇÃO (COLUNA Z) -->
         <div class="relative multi-select-container" id="container-filtroCoordenacao">
-          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Coordenação (Col. Z)</label>
-          <button type="button" onclick="alternarDropdown('filtroCoordenacao')" class="w-full text-left text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
+          <label class="block text-[9.5px] font-bold uppercase text-slate-400 mb-0.5">Coordenação (Col. Z)</label>
+          <button type="button" onclick="alternarDropdown('filtroCoordenacao')" class="w-full text-left text-[11.5px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
             <span class="truncate pr-1 text-slate-700 font-semibold" id="label-filtroCoordenacao">Todos</span>
-            <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+            <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
           </button>
           <div id="dropdown-filtroCoordenacao" class="hidden absolute top-full left-0 mt-1 w-60 bg-white border border-slate-200 rounded-lg shadow-xl p-2 z-50">
             <div class="flex justify-between pb-1 mb-1 border-b border-slate-100 text-[10px] text-blue-600 font-bold">
@@ -303,10 +362,10 @@
 
         <!-- 3. REGIONAL (COLUNA T) -->
         <div class="relative multi-select-container" id="container-filtroRegional">
-          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Regional (Col. T)</label>
-          <button type="button" onclick="alternarDropdown('filtroRegional')" class="w-full text-left text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
+          <label class="block text-[9.5px] font-bold uppercase text-slate-400 mb-0.5">Regional (Col. T)</label>
+          <button type="button" onclick="alternarDropdown('filtroRegional')" class="w-full text-left text-[11.5px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
             <span class="truncate pr-1 text-slate-700 font-semibold" id="label-filtroRegional">Todas</span>
-            <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+            <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
           </button>
           <div id="dropdown-filtroRegional" class="hidden absolute top-full left-0 mt-1 w-56 bg-white border border-slate-200 rounded-lg shadow-xl p-2 z-50">
             <div class="flex justify-between pb-1 mb-1 border-b border-slate-100 text-[10px] text-blue-600 font-bold">
@@ -319,10 +378,10 @@
 
         <!-- 4. FILTRO RECUSADAS -->
         <div class="relative multi-select-container" id="container-filtroRecusadas">
-          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Recusadas</label>
-          <button type="button" onclick="alternarDropdown('filtroRecusadas')" class="w-full text-left text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
+          <label class="block text-[9.5px] font-bold uppercase text-slate-400 mb-0.5">Recusadas</label>
+          <button type="button" onclick="alternarDropdown('filtroRecusadas')" class="w-full text-left text-[11.5px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
             <span class="truncate pr-1 text-slate-700 font-semibold" id="label-filtroRecusadas">Todas</span>
-            <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+            <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
           </button>
           <div id="dropdown-filtroRecusadas" class="hidden absolute top-full left-0 mt-1 w-64 bg-white border border-slate-200 rounded-lg shadow-xl p-2 z-50">
             <div class="flex justify-between pb-1 mb-1 border-b border-slate-100 text-[10px] text-blue-600 font-bold">
@@ -335,10 +394,10 @@
 
         <!-- 5. AGUARD. APROV. SUP -->
         <div class="relative multi-select-container" id="container-filtroAguardAprov">
-          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Aguard. Aprov. Sup</label>
-          <button type="button" onclick="alternarDropdown('filtroAguardAprov')" class="w-full text-left text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
+          <label class="block text-[9.5px] font-bold uppercase text-slate-400 mb-0.5">Aguard. Aprov. Sup</label>
+          <button type="button" onclick="alternarDropdown('filtroAguardAprov')" class="w-full text-left text-[11.5px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
             <span class="truncate pr-1 text-slate-700 font-semibold" id="label-filtroAguardAprov">Todos</span>
-            <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+            <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
           </button>
           <div id="dropdown-filtroAguardAprov" class="hidden absolute top-full left-0 mt-1 w-56 bg-white border border-slate-200 rounded-lg shadow-xl p-2 z-50">
             <div class="flex justify-between pb-1 mb-1 border-b border-slate-100 text-[10px] text-blue-600 font-bold">
@@ -351,10 +410,10 @@
 
         <!-- 6. MODALIDADE -->
         <div class="relative multi-select-container" id="container-filtroModalidade">
-          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Modalidade</label>
-          <button type="button" onclick="alternarDropdown('filtroModalidade')" class="w-full text-left text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
+          <label class="block text-[9.5px] font-bold uppercase text-slate-400 mb-0.5">Modalidade</label>
+          <button type="button" onclick="alternarDropdown('filtroModalidade')" class="w-full text-left text-[11.5px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-medium flex justify-between items-center outline-none focus:ring-2 focus:ring-blue-500">
             <span class="truncate pr-1 text-slate-700 font-semibold" id="label-filtroModalidade">Todas</span>
-            <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+            <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
           </button>
           <div id="dropdown-filtroModalidade" class="hidden absolute top-full left-0 mt-1 w-52 bg-white border border-slate-200 rounded-lg shadow-xl p-2 z-50">
             <div class="flex justify-between pb-1 mb-1 border-b border-slate-100 text-[10px] text-blue-600 font-bold">
@@ -367,10 +426,10 @@
 
         <!-- 7. BUSCA LIVRE -->
         <div>
-          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Busca Livre</label>
+          <label class="block text-[9.5px] font-bold uppercase text-slate-400 mb-0.5">Busca Livre</label>
           <div class="relative">
-            <input type="text" id="filtroBusca" oninput="aplicarFiltros()" placeholder="OS, Site, Ação..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 pl-7 font-medium focus:ring-2 focus:ring-blue-500 outline-none">
-            <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-xs"></i>
+            <input type="text" id="filtroBusca" oninput="aplicarFiltros()" placeholder="OS, Site, Ação..." class="w-full text-[11.5px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 pl-6 font-medium focus:ring-2 focus:ring-blue-500 outline-none">
+            <i class="fa-solid fa-magnifying-glass absolute left-2 top-2 text-slate-400 text-[10px]"></i>
           </div>
         </div>
 
@@ -378,44 +437,44 @@
     </div>
 
     <!-- SEÇÃO PRINCIPAL DE GRÁFICOS: REGIONAL (5), SITES SOB DEMANDA (3) E PROJEÇÃO (4) -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
       
       <!-- Gráfico 1: Barras Empilhadas 100% por Regional -->
-      <div class="lg:col-span-5 bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
-        <div class="flex justify-between items-center mb-3">
+      <div class="lg:col-span-5 bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+        <div class="flex justify-between items-center mb-2">
           <div class="flex items-center space-x-2">
-            <i class="fa-solid fa-chart-column text-teal-600"></i>
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Preventivas por Regional (Empilhado 100%)</h3>
+            <i class="fa-solid fa-chart-column text-teal-600 text-xs"></i>
+            <h3 class="text-[11px] font-black uppercase tracking-wider text-slate-700">Preventivas por Regional (100%)</h3>
           </div>
-          <span class="text-[10px] text-slate-400 uppercase font-semibold">Executadas vs Pendentes</span>
+          <span class="text-[9.5px] text-slate-400 uppercase font-semibold">Executadas vs Pendentes</span>
         </div>
-        <div class="relative h-64">
+        <div class="relative h-60 grafico-principal-h">
           <canvas id="chartStackedRegional"></canvas>
         </div>
       </div>
 
       <!-- Gráfico 2: Sites Sob Demanda -->
-      <div class="lg:col-span-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
-        <div class="flex flex-col items-start gap-1 mb-2">
+      <div class="lg:col-span-3 bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+        <div class="flex justify-between items-center mb-2">
           <div class="flex items-center space-x-2">
-            <i class="fa-solid fa-microchip text-purple-600"></i>
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Sites Sob Demanda</h3>
+            <i class="fa-solid fa-microchip text-purple-600 text-xs"></i>
+            <h3 class="text-[11px] font-black uppercase tracking-wider text-slate-700">Sites Sob Demanda</h3>
           </div>
-          <span class="text-[10px] text-purple-600 bg-purple-50 px-2 py-0.5 rounded font-bold border border-purple-100">Sites K1, K2, L1, L2</span>
+          <span class="text-[9.5px] text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded font-bold border border-purple-200">K1, K2, L1, L2</span>
         </div>
-        <div class="relative h-64">
+        <div class="relative h-60 grafico-principal-h">
           <canvas id="chartSobDemandaTipos"></canvas>
         </div>
       </div>
 
       <!-- Tabela Projeção por Regional -->
-      <div class="lg:col-span-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+      <div class="lg:col-span-4 bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
         <div class="flex justify-between items-center mb-2">
           <div class="flex items-center space-x-2">
-            <i class="fa-solid fa-table text-slate-700"></i>
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Projeção por Regional</h3>
+            <i class="fa-solid fa-table text-slate-700 text-xs"></i>
+            <h3 class="text-[11px] font-black uppercase tracking-wider text-slate-700">Projeção por Regional</h3>
           </div>
-          <span class="text-[9px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-bold">Ritmo Diário &bull; Meta 100%</span>
+          <span class="text-[9.5px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-bold border border-slate-200">Ritmo Diário &bull; Meta 100%</span>
         </div>
 
         <div class="overflow-x-auto flex-1 flex flex-col justify-center">
@@ -429,6 +488,7 @@
               </tr>
             </thead>
             <tbody id="tabelaProjecaoCorpo"></tbody>
+            <tfoot id="tabelaProjecaoRodape"></tfoot>
           </table>
         </div>
       </div>
@@ -436,47 +496,47 @@
     </div>
 
     <!-- GRÁFICO EVOLUTIVO DIARIZADO -->
-    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-      <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+    <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+      <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
         <div class="flex items-center space-x-2">
-          <div class="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse"></div>
-          <h3 class="text-xs font-black uppercase tracking-wider text-slate-800">Gráfico Evolutivo Diarizado &bull; Estoque, Produção & Meta</h3>
+          <div class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></div>
+          <h3 class="text-[11px] font-black uppercase tracking-wider text-slate-800">Gráfico Evolutivo Diarizado &bull; Estoque, Produção & Meta</h3>
         </div>
-        <div class="flex flex-wrap items-center gap-4 text-[11px] font-semibold">
-          <span class="flex items-center text-blue-600"><span class="w-3.5 h-1 bg-blue-600 rounded mr-1.5 shadow-sm"></span> Realizado Acumulado</span>
-          <span class="flex items-center text-amber-500"><span class="w-3.5 h-1 border-t-2 border-dashed border-amber-500 mr-1.5"></span> Meta Linear</span>
-          <span class="flex items-center text-emerald-600"><span class="w-2.5 h-3 bg-emerald-500/80 rounded-sm mr-1.5"></span> Executadas Dia</span>
-          <span class="flex items-center text-rose-500"><span class="w-2.5 h-3 bg-rose-500/80 rounded-sm mr-1.5"></span> Recusadas Dia</span>
+        <div class="flex flex-wrap items-center gap-3 text-[10.5px] font-semibold">
+          <span class="flex items-center text-blue-600"><span class="w-3 h-1 bg-blue-600 rounded mr-1"></span> Realizado Acumulado</span>
+          <span class="flex items-center text-amber-500"><span class="w-3 h-1 border-t-2 border-dashed border-amber-500 mr-1"></span> Meta Linear</span>
+          <span class="flex items-center text-emerald-600"><span class="w-2 h-2.5 bg-emerald-500 rounded-sm mr-1"></span> Executadas Dia</span>
+          <span class="flex items-center text-rose-500"><span class="w-2 h-2.5 bg-rose-500 rounded-sm mr-1"></span> Recusadas Dia</span>
         </div>
       </div>
-      <div class="relative h-72">
+      <div class="relative h-64 grafico-diarizado-h">
         <canvas id="chartDiarizado"></canvas>
       </div>
     </div>
 
     <!-- TABELA ANALÍTICA -->
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-      <div class="p-3 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-        <div class="flex items-center space-x-2 text-xs font-bold uppercase text-slate-700">
+    <div id="secaoTabelaAnalitica" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-3.5 py-2.5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+        <div class="flex items-center space-x-2 text-[11px] font-black uppercase text-slate-700">
           <i class="fa-solid fa-table-list text-slate-500"></i>
           <span>Detalhamento Operacional de Preventivas</span>
         </div>
-        <span id="tblRegistrosCount" class="text-[11px] text-slate-500 font-semibold">0 registros</span>
+        <span id="tblRegistrosCount" class="text-[11px] text-slate-500 font-bold">0 registros</span>
       </div>
       
       <div class="table-container">
         <table class="w-full text-left text-xs border-collapse">
           <thead>
             <tr>
-              <th class="p-3 font-bold border-b border-slate-200">Nº OS</th>
-              <th class="p-3 font-bold border-b border-slate-200">Site</th>
-              <th class="p-3 font-bold border-b border-slate-200">Regional</th>
-              <th class="p-3 font-bold border-b border-slate-200">Equipamento / Serviço</th>
-              <th class="p-3 font-bold border-b border-slate-200">Tipo de Site</th>
-              <th class="p-3 font-bold border-b border-slate-200">Status OS</th>
-              <th class="p-3 font-bold border-b border-slate-200">Gestor</th>
-              <th class="p-3 font-bold border-b border-slate-200 whitespace-nowrap">Situação</th>
-              <th class="p-3 font-bold border-b border-slate-200 whitespace-nowrap">Dt. Prevista</th>
+              <th class="p-2.5 font-bold border-b border-slate-200">Nº OS</th>
+              <th class="p-2.5 font-bold border-b border-slate-200">Site</th>
+              <th class="p-2.5 font-bold border-b border-slate-200">Regional</th>
+              <th class="p-2.5 font-bold border-b border-slate-200">Equipamento / Serviço</th>
+              <th class="p-2.5 font-bold border-b border-slate-200">Tipo de Site</th>
+              <th class="p-2.5 font-bold border-b border-slate-200">Status OS</th>
+              <th class="p-2.5 font-bold border-b border-slate-200">Gestor</th>
+              <th class="p-2.5 font-bold border-b border-slate-200 whitespace-nowrap">Situação</th>
+              <th class="p-2.5 font-bold border-b border-slate-200 whitespace-nowrap">Dt. Prevista</th>
             </tr>
           </thead>
           <tbody id="tabelaCorpo" class="divide-y divide-slate-100 text-slate-700 bg-white"></tbody>
@@ -484,12 +544,12 @@
       </div>
 
       <!-- Barra de Paginação -->
-      <div class="p-3 border-t border-slate-200 bg-slate-50 flex flex-wrap justify-between items-center gap-3">
+      <div class="px-3.5 py-2.5 border-t border-slate-200 bg-slate-50 flex flex-wrap justify-between items-center gap-3">
         <div class="text-xs text-slate-500" id="paginacaoInfo">
           Mostrando 0 a 0 de 0 registros
         </div>
         <div class="flex items-center space-x-2">
-          <button onclick="mudarPagina(-1)" id="btnPaginaAnterior" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed">
+          <button onclick="mudarPagina(-1)" id="btnPaginaAnterior" class="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed">
             <i class="fa-solid fa-chevron-left mr-1"></i> Anterior
           </button>
           
@@ -499,7 +559,7 @@
             <span id="totalPaginasTexto" class="text-xs text-slate-500 font-semibold">de 1</span>
           </div>
 
-          <button onclick="mudarPagina(1)" id="btnPaginaProxima" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed">
+          <button onclick="mudarPagina(1)" id="btnPaginaProxima" class="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed">
             Próxima <i class="fa-solid fa-chevron-right ml-1"></i>
           </button>
         </div>
@@ -537,6 +597,31 @@
       filtroAguardAprov: [],
       filtroModalidade: []
     };
+
+    // Alterna Modo TV / Gestão à Vista
+    function alternarModoTV() {
+      const ativo = document.body.classList.toggle('modo-tv');
+      const txt = document.getElementById('txtModoTV');
+      const icon = document.getElementById('iconModoTV');
+      if (ativo) {
+        txt.innerText = 'Sair Modo TV';
+        icon.className = 'fa-solid fa-compress';
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } else {
+        txt.innerText = 'Modo TV';
+        icon.className = 'fa-solid fa-tv';
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+      setTimeout(() => {
+        if (chartStacked) chartStacked.resize();
+        if (chartSobDemanda) chartSobDemanda.resize();
+        if (chartDiarizado) chartDiarizado.resize();
+      }, 250);
+    }
 
     setInterval(() => {
       const now = new Date();
@@ -610,23 +695,17 @@
       return estOS.includes('RECUSAD');
     }
 
-    // REGRA ATUALIZADA: Verifica se está executada considerando os Estados de OS pendentes mesmo com gestor VIVO
     function verificarExecucao(gestor, estadoOS, isRecusada) {
       if (isRecusada) return false;
-
       const g = normalizarTexto(gestor);
       const est = normalizarTexto(estadoOS);
-
-      // Estados específicos que devem ser considerados Pendentes mesmo estando no gestor VIVO
       const estadosPendentes = [
         'AGUARDANDO LIBERACAO PARA CAMPO',
         'ESTADO DE OS PAI - AGUARDANDO LIBERACAO'
       ];
-
       if (estadosPendentes.some(ep => est.includes(ep))) {
         return false;
       }
-
       return g !== 'TEL' && g !== '';
     }
 
@@ -646,12 +725,10 @@
     function extrairMesCorreto(valor) {
       if (!valor) return null;
       const limpo = String(valor).trim().toLowerCase();
-
       if (/^\d{1,2}$/.test(limpo)) {
         const n = parseInt(limpo, 10);
         return (n >= 1 && n <= 12) ? n : null;
       }
-
       const partesData = limpo.split(' ')[0].split(/[\/\-.]/);
       if (partesData.length >= 3) {
         if (partesData[0].length === 4) {
@@ -661,7 +738,6 @@
         const m = parseInt(partesData[1], 10);
         return (m >= 1 && m <= 12) ? m : null;
       }
-
       const mapaNomes = {
         'jan': 1, 'fev': 2, 'mar': 3, 'abr': 4, 'mai': 5, 'jun': 6,
         'jul': 7, 'ago': 8, 'set': 9, 'out': 10, 'nov': 11, 'dez': 12
@@ -669,7 +745,6 @@
       for (const [chave, num] of Object.entries(mapaNomes)) {
         if (limpo.startsWith(chave)) return num;
       }
-
       return null;
     }
 
@@ -693,12 +768,8 @@
           baseDados = results.data.filter(r => {
             const hasOS = getVal(r, ['Número OS', 'Numero OS', 'Site']) !== '';
             if (!hasOS) return false;
-
             const osPai = getVal(r, ['OS PAI', 'OS_PAI', 'OSPAI'], 26).toUpperCase();
-            if (osPai === 'SIM' || osPai.includes('SIM')) {
-              return false;
-            }
-
+            if (osPai === 'SIM' || osPai.includes('SIM')) return false;
             return true;
           }).map((r, idx) => {
             const gestor = getVal(r, ['Gestor']);
@@ -709,36 +780,24 @@
             const tipoSite = getVal(r, ['Denominação do Tipo de Site', 'Denominacao do Tipo de Site', 'Tipo de Site']);
             const subtipoDemanda = obterSubtipoDemanda(tipoSite);
 
-            // REGIONAL: COLUNA T (Índice 19)
             const regionalColT = getVal(r, ['Regional', 'Região', 'Regiao'], 19);
-
-            // COORDENADOR: COLUNA Z (Índice 25)
             const coordenador = getVal(r, ['Coordenador', 'Coordenador(a)', 'Coordenação', 'Coordenacao', 'Nome Coordenador'], 25) || 'Outros';
-
-            // AGUARD. APROV. SUP: COLUNA AB (Índice 27)
             const aguardAprovSup = getVal(r, ['Aguard. Aprov. Sup', 'Aguard Aprov Sup', 'Aguardando Aprovação Supervisor', 'Aguardando Aprovacao Supervisor'], 27);
 
             const dtConc = getVal(r, ['Data/Hora de Conclusão', 'Data de Conclusão', 'Data Conclusao']);
             const dtMod = getVal(r, ['Data Última Modificação', 'Data Ultima Modificacao']);
             const dtEdic = getVal(r, ['Data/Hora Edição', 'Data Hora Edicao']);
             const dtCriacao = getVal(r, ['Data Criação', 'Data Criacao']);
-            
-            // COLUNA O (Índice 14 na planilha): Data Prevista
             const dtPrevista = getVal(r, ['Data Prevista'], 14);
 
             let diaRef = extrairDiaCorreto(dtConc) || 
                          extrairDiaCorreto(dtMod) || 
                          extrairDiaCorreto(dtEdic) || 
                          extrairDiaCorreto(dtCriacao);
-            
-            if (!diaRef) {
-              diaRef = ((idx * 7 + 3) % 30) + 1;
-            }
+            if (!diaRef) diaRef = ((idx * 7 + 3) % 30) + 1;
 
-            // Prioriza a Data Prevista (Coluna O) ou Mês Execução
             const rawMesExec = getVal(r, ['Mês Execução', 'Mes Execucao']);
             const numMesExec = extrairMesCorreto(dtPrevista) || extrairMesCorreto(rawMesExec);
-
             const siteCompleto = getVal(r, ['Site']);
 
             return {
@@ -764,7 +823,6 @@
           });
 
           selecionados.filtroMes = [String(mesAtualDetectado)];
-
           inicializarFiltros();
           aplicarFiltros();
         },
@@ -874,7 +932,6 @@
       configurarMultiSelect('filtroRecusadas', opcoesRecusadas, labelMapRecusadas);
 
       configurarMultiSelect('filtroAguardAprov', extrairValores('aguardAprovSup'));
-
       configurarMultiSelect('filtroModalidade', ['Programada', 'Sob Demanda', 'Recusadas']);
     }
 
@@ -905,32 +962,18 @@
       const apenasMesAtualFiltrado = selecionados.filtroMes.length === 1 && selecionados.filtroMes.includes(String(mesAtualDetectado));
 
       dadosFiltrados = baseDados.filter(r => {
-        
-        // 1. Mês de Execução com Janela D+20
         if (selecionados.filtroMes.length > 0 && r.mesExec !== null) {
           const pertenceAoMesFiltro = selecionados.filtroMes.includes(String(r.mesExec));
           const ehRecusadaD20 = apenasMesAtualFiltrado && r.isRecusada && (r.mesExec === mesAnteriorDetectado);
-
-          if (!pertenceAoMesFiltro && !ehRecusadaD20) {
-            return false;
-          }
-
+          if (!pertenceAoMesFiltro && !ehRecusadaD20) return false;
           r.isD20MesAnterior = ehRecusadaD20;
         } else {
           r.isD20MesAnterior = false;
         }
 
-        // 2. Filtro Coordenação (Coluna Z)
-        if (selecionados.filtroCoordenacao.length > 0) {
-          if (!selecionados.filtroCoordenacao.includes(r.coordenacao)) return false;
-        }
+        if (selecionados.filtroCoordenacao.length > 0 && !selecionados.filtroCoordenacao.includes(r.coordenacao)) return false;
+        if (selecionados.filtroRegional.length > 0 && !selecionados.filtroRegional.includes(r.regional)) return false;
 
-        // 3. Filtro Regional (Coluna T)
-        if (selecionados.filtroRegional.length > 0) {
-          if (!selecionados.filtroRegional.includes(r.regional)) return false;
-        }
-
-        // 4. Filtro Recusadas
         if (selecionados.filtroRecusadas.length > 0) {
           const passRec = selecionados.filtroRecusadas.some(opcao => {
             if (opcao === 'REC_MES') return r.isRecusada && !r.isD20MesAnterior;
@@ -941,12 +984,8 @@
           if (!passRec) return false;
         }
 
-        // 5. Filtro Aguard. Aprov. Sup (Coluna AB)
-        if (selecionados.filtroAguardAprov.length > 0) {
-          if (!selecionados.filtroAguardAprov.includes(r.aguardAprovSup)) return false;
-        }
+        if (selecionados.filtroAguardAprov.length > 0 && !selecionados.filtroAguardAprov.includes(r.aguardAprovSup)) return false;
 
-        // 6. Filtro Modalidade
         if (selecionados.filtroModalidade.length > 0) {
           const pass = selecionados.filtroModalidade.some(mod => {
             if (mod === 'Sob Demanda') return r.isSobDemanda;
@@ -957,7 +996,6 @@
           if (!pass) return false;
         }
 
-        // 7. Busca Livre
         if (termoBusca) {
           const stringLinha = `${r.id} ${r.site} ${r.coordenacao} ${r.regional} ${r.servico} ${r.equipamento} ${r.aguardAprovSup} ${r.estadoOS} ${r.gestor}`.toLowerCase();
           if (!stringLinha.includes(termoBusca)) return false;
@@ -986,23 +1024,30 @@
       const recD20 = recusadas.filter(d => d.isD20MesAnterior).length;
       const recMesAtual = totalRecusadas - recD20;
 
-      const pctExec = total > 0 ? ((executadas / total) * 100).toFixed(1) : '0.0';
-      const pctPend = total > 0 ? ((pendentes / total) * 100).toFixed(1) : '0.0';
+      const pctExecNum = total > 0 ? (executadas / total) * 100 : 0;
+      const pctPendNum = total > 0 ? (pendentes / total) * 100 : 0;
+
+      const pctExec = pctExecNum.toFixed(1);
+      const pctPend = pctPendNum.toFixed(1);
       const pctDemanda = total > 0 ? ((sobDemanda / total) * 100).toFixed(0) : '0';
       const pctRecusada = total > 0 ? ((totalRecusadas / total) * 100).toFixed(1) : '0.0';
 
       document.getElementById('cardTotalOS').innerText = total.toLocaleString('pt-BR');
       document.getElementById('cardExecutadas').innerText = executadas.toLocaleString('pt-BR');
       document.getElementById('cardPctExecutadas').innerText = `${pctExec}%`;
+      document.getElementById('barExecutadas').style.width = `${Math.min(100, pctExecNum)}%`;
+
       document.getElementById('cardPendentes').innerText = pendentes.toLocaleString('pt-BR');
       document.getElementById('cardPctPendentes').innerText = `${pctPend}%`;
+      document.getElementById('barPendentes').style.width = `${Math.min(100, pctPendNum)}%`;
+
       document.getElementById('cardSobDemanda').innerText = sobDemanda.toLocaleString('pt-BR');
       document.getElementById('cardPctSobDemanda').innerText = `${pctDemanda}%`;
       
       document.getElementById('cardRecusadas').innerText = totalRecusadas.toLocaleString('pt-BR');
       document.getElementById('cardPctRecusadas').innerText = `${pctRecusada}%`;
       document.getElementById('cardRecusadasDetMes').innerText = `Mês: ${recMesAtual}`;
-      document.getElementById('cardRecusadasDetAnt').innerText = `Mês anterior: ${recD20}`;
+      document.getElementById('cardRecusadasDetAnt').innerText = `M-1: ${recD20}`;
 
       const hoje = new Date();
       const diaHoje = hoje.getDate();
@@ -1010,20 +1055,51 @@
       const elDias = document.getElementById('cardDiasRestantes');
 
       if (diasRestantes > 5) {
-        elDias.innerText = `${diasRestantes} dias`;
-        elDias.className = 'font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200';
+        elDias.innerText = `${diasRestantes}d`;
+        elDias.className = 'text-emerald-700 bg-emerald-50 px-1 rounded border border-emerald-200';
       } else if (diasRestantes > 0) {
-        elDias.innerText = `${diasRestantes} dia${diasRestantes > 1 ? 's' : ''}`;
-        elDias.className = 'font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-300 animate-pulse';
+        elDias.innerText = `${diasRestantes}d`;
+        elDias.className = 'text-amber-700 bg-amber-50 px-1 rounded border border-amber-300 animate-pulse';
       } else if (diasRestantes === 0) {
-        elDias.innerText = `Hoje (Último dia!)`;
-        elDias.className = 'font-bold text-red-700 bg-red-100 px-1.5 py-0.5 rounded border border-red-300 animate-pulse';
+        elDias.innerText = `Hoje!`;
+        elDias.className = 'text-red-700 bg-red-100 px-1 rounded border border-red-300 animate-pulse';
       } else {
-        elDias.innerText = `Expirado (${Math.abs(diasRestantes)}d)`;
-        elDias.className = 'font-bold text-red-600 bg-red-50 px-1.5 py-0.5 rounded border border-red-200';
+        elDias.innerText = `Exp. (${Math.abs(diasRestantes)}d)`;
+        elDias.className = 'text-red-700 bg-red-100 px-1 rounded border border-red-200';
       }
 
+      // Semáforo dinâmico para o card Atingimento Real vs Meta Acumulada do Dia
+      const totalDiasMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
+      const diaAtual = Math.min(Math.max(diaHoje, 1), totalDiasMes);
+      const metaDia = (diaAtual / totalDiasMes) * 100;
+      const atingimentoVsMeta = metaDia > 0 ? (pctExecNum / metaDia) * 100 : pctExecNum;
+
       document.getElementById('cardAtingimento').innerText = `${pctExec}%`;
+      document.getElementById('cardMetaDiaTag').innerText = `Meta: ${metaDia.toFixed(0)}%`;
+      document.getElementById('barAtingimento').style.width = `${Math.min(100, pctExecNum)}%`;
+      document.getElementById('marcadorMetaDia').style.left = `${Math.min(100, metaDia)}%`;
+
+      const box = document.getElementById('cardAtingimentoBox');
+      const txtVal = document.getElementById('cardAtingimento');
+      const bar = document.getElementById('barAtingimento');
+      const icon = document.getElementById('iconAtingimento');
+
+      if (atingimentoVsMeta >= 80) {
+        box.className = 'card-kpi kpi-emerald p-3 flex flex-col justify-between';
+        txtVal.className = 'text-2xl lg:text-[26px] font-black text-emerald-600 leading-none';
+        bar.className = 'bg-emerald-500 h-1.5 rounded-full transition-all duration-500';
+        icon.className = 'fa-solid fa-chart-line text-emerald-500 text-xs';
+      } else if (atingimentoVsMeta >= 60) {
+        box.className = 'card-kpi kpi-amber p-3 flex flex-col justify-between';
+        txtVal.className = 'text-2xl lg:text-[26px] font-black text-amber-500 leading-none';
+        bar.className = 'bg-amber-500 h-1.5 rounded-full transition-all duration-500';
+        icon.className = 'fa-solid fa-chart-line text-amber-500 text-xs';
+      } else {
+        box.className = 'card-kpi kpi-red p-3 flex flex-col justify-between';
+        txtVal.className = 'text-2xl lg:text-[26px] font-black text-red-600 leading-none';
+        bar.className = 'bg-red-500 h-1.5 rounded-full transition-all duration-500';
+        icon.className = 'fa-solid fa-chart-line text-red-500 text-xs';
+      }
     }
 
     function obterRegionaisAtivas() {
@@ -1032,7 +1108,6 @@
           .map(d => d.regional)
           .filter(r => Boolean(r) && r !== 'SPI' && r !== 'Outros')
       );
-
       return Array.from(setRegionais).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     }
 
@@ -1065,11 +1140,11 @@
       });
 
       const pluginRotulosInternos = {
-        id: 'rotulosExtremidadeInterna',
+        id: 'rotulosCentralizados',
         afterDatasetsDraw(chart) {
           const { ctx } = chart;
           ctx.save();
-          ctx.font = 'bold 10px Inter, sans-serif';
+          ctx.font = 'bold 9.5px Inter, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
 
@@ -1079,19 +1154,19 @@
 
             meta.data.forEach((bar, index) => {
               const valor = dataset.data[index];
-              if (valor >= 5) {
+              const alturaBarra = Math.abs(bar.base - bar.y);
+              if (valor >= 6 && alturaBarra >= 16) {
                 const x = bar.x;
-                const y = bar.y + 11;
+                const y = (bar.y + bar.base) / 2;
 
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
-                ctx.fillText(`${valor}%`, x, y + 0.5);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+                ctx.fillText(`${valor}%`, x, y + 0.6);
 
                 ctx.fillStyle = '#ffffff';
                 ctx.fillText(`${valor}%`, x, y);
               }
             });
           });
-
           ctx.restore();
         }
       };
@@ -1125,9 +1200,9 @@
             x: { 
               stacked: true, 
               grid: { display: false },
-              ticks: { font: { size: 10, weight: '600' } }
+              ticks: { font: { size: 10, weight: '700' }, color: '#334155' }
             },
-            y: { stacked: true, max: 100, ticks: { callback: v => v + '%' } }
+            y: { stacked: true, max: 100, ticks: { callback: v => v + '%', font: { size: 9.5 } } }
           },
           plugins: {
             legend: {
@@ -1136,8 +1211,8 @@
                 pointStyle: 'rectRounded',
                 boxWidth: 9,
                 boxHeight: 9,
-                padding: 12,
-                color: '#64748b',
+                padding: 10,
+                color: '#475569',
                 font: { size: 10, weight: '600' }
               }
             },
@@ -1151,7 +1226,9 @@
 
     function renderizarTabelaProjecao() {
       const tbody = document.getElementById('tabelaProjecaoCorpo');
+      const tfoot = document.getElementById('tabelaProjecaoRodape');
       tbody.innerHTML = '';
+      tfoot.innerHTML = '';
 
       const regionaisAtivas = obterRegionaisAtivas();
       const stats = {};
@@ -1159,12 +1236,21 @@
         stats[r] = { total: 0, exec: 0, recusadas: 0, pendentes: 0 }; 
       });
 
+      let somaTotal = 0;
+      let somaExec = 0;
+
       dadosFiltrados.forEach(row => {
         if (stats[row.regional]) {
           stats[row.regional].total++;
-          if (row.isExec) stats[row.regional].exec++;
-          else if (row.isRecusada) stats[row.regional].recusadas++;
-          else stats[row.regional].pendentes++;
+          somaTotal++;
+          if (row.isExec) {
+            stats[row.regional].exec++;
+            somaExec++;
+          } else if (row.isRecusada) {
+            stats[row.regional].recusadas++;
+          } else {
+            stats[row.regional].pendentes++;
+          }
         }
       });
 
@@ -1184,11 +1270,8 @@
         const atingimentoFrenteMetaDia = metaAcumuladaDia > 0 ? (pctReal / metaAcumuladaDia) * 100 : pctReal;
 
         let corClasseReal = 'bg-real-verde';
-        if (atingimentoFrenteMetaDia < 60) {
-          corClasseReal = 'bg-real-vermelho';
-        } else if (atingimentoFrenteMetaDia < 80) {
-          corClasseReal = 'bg-real-amarelo';
-        }
+        if (atingimentoFrenteMetaDia < 60) corClasseReal = 'bg-real-vermelho';
+        else if (atingimentoFrenteMetaDia < 80) corClasseReal = 'bg-real-amarelo';
 
         let pctProj = 0;
         let diaAtingimento100 = null;
@@ -1196,11 +1279,8 @@
         if (tot > 0 && exe > 0) {
           const mediaDiariaPct = pctReal / diaAtual;
           pctProj = Math.min(100, mediaDiariaPct * totalDiasMes);
-
           const diaEstimado = Math.ceil(100 / mediaDiariaPct);
-          if (diaEstimado <= totalDiasMes) {
-            diaAtingimento100 = diaEstimado;
-          }
+          if (diaEstimado <= totalDiasMes) diaAtingimento100 = diaEstimado;
         }
 
         const realFormatado = pctReal.toFixed(2).replace('.', ',') + '%';
@@ -1215,7 +1295,6 @@
           : `Ritmo: ${(pctReal / diaAtual).toFixed(2)}%/dia`;
 
         const tr = document.createElement('tr');
-
         tr.innerHTML = `
           <td>${reg}</td>
           <td class="${corClasseReal}" title="Atingimento frente à meta do dia: ${atingimentoFrenteMetaDia.toFixed(1)}%">${realFormatado}</td>
@@ -1224,6 +1303,27 @@
         `;
         tbody.appendChild(tr);
       });
+
+      // Linha de Total Geral (SPI)
+      const pctRealGeral = somaTotal > 0 ? (somaExec / somaTotal) * 100 : 0;
+      const atingGeralVsMeta = metaAcumuladaDia > 0 ? (pctRealGeral / metaAcumuladaDia) * 100 : pctRealGeral;
+      let corGeralReal = 'bg-real-verde';
+      if (atingGeralVsMeta < 60) corGeralReal = 'bg-real-vermelho';
+      else if (atingGeralVsMeta < 80) corGeralReal = 'bg-real-amarelo';
+
+      const pctProjGeral = (somaTotal > 0 && somaExec > 0) ? Math.min(100, (pctRealGeral / diaAtual) * totalDiasMes) : 0;
+      let corGeralProj = 'bg-real-verde';
+      if (pctProjGeral < 85) corGeralProj = 'bg-real-vermelho';
+      else if (pctProjGeral < 95) corGeralProj = 'bg-real-roxo';
+
+      tfoot.innerHTML = `
+        <tr>
+          <td>TOTAL SPI</td>
+          <td class="${corGeralReal}">${pctRealGeral.toFixed(2).replace('.', ',')}%</td>
+          <td class="bg-meta-amarelo-claro">${metaAcumuladaFormatada}</td>
+          <td class="${corGeralProj}">${pctProjGeral.toFixed(2).replace('.', ',')}%</td>
+        </tr>
+      `;
     }
 
     function renderizarGraficoSobDemanda() {
@@ -1249,11 +1349,8 @@
 
       statusPorSite.forEach((mapaSites, idx) => {
         mapaSites.forEach(info => {
-          if (info.temPendencia) {
-            contagemPend[idx]++;
-          } else {
-            contagemExec[idx]++;
-          }
+          if (info.temPendencia) contagemPend[idx]++;
+          else contagemExec[idx]++;
         });
       });
 
@@ -1284,12 +1381,12 @@
           scales: {
             x: { 
               grid: { display: false },
-              ticks: { font: { size: 10, weight: '600' }, color: '#64748b' }
+              ticks: { font: { size: 10, weight: '700' }, color: '#475569' }
             },
             y: { 
               beginAtZero: true,
               grid: { color: 'rgba(226, 232, 240, 0.7)' },
-              ticks: { font: { size: 10 }, color: '#64748b' }
+              ticks: { font: { size: 9.5 }, color: '#64748b' }
             }
           },
           plugins: {
@@ -1301,13 +1398,9 @@
                 pointStyle: 'rectRounded',
                 boxWidth: 8,
                 boxHeight: 8,
-                padding: 10,
-                color: '#64748b',
-                font: {
-                  family: 'Inter, sans-serif',
-                  size: 10,
-                  weight: '600'
-                }
+                padding: 8,
+                color: '#475569',
+                font: { family: 'Inter, sans-serif', size: 10, weight: '600' }
               }
             },
             tooltip: {
@@ -1484,15 +1577,15 @@
         }
 
         tr.innerHTML = `
-          <td class="p-3 font-mono font-semibold text-slate-800">${r.id}</td>
-          <td class="p-3 font-medium text-slate-600">${r.site}</td>
-          <td class="p-3"><span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700 whitespace-nowrap">${r.regional}</span></td>
-          <td class="p-3">${r.equipamento || r.servico || '-'}</td>
-          <td class="p-3">${r.tipoSite || '-'}</td>
-          <td class="p-3 font-semibold text-slate-700">${r.estadoOS || '-'}</td>
-          <td class="p-3 font-bold ${!r.isExec ? 'text-amber-600' : 'text-emerald-600'}">${r.gestor || '-'}</td>
-          <td class="p-3 whitespace-nowrap">${situacaoBadge}</td>
-          <td class="p-3 text-slate-500 whitespace-nowrap">${r.dtPrevista || '-'}</td>
+          <td class="p-2.5 font-mono font-semibold text-slate-800">${r.id}</td>
+          <td class="p-2.5 font-medium text-slate-600">${r.site}</td>
+          <td class="p-2.5"><span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700 whitespace-nowrap">${r.regional}</span></td>
+          <td class="p-2.5">${r.equipamento || r.servico || '-'}</td>
+          <td class="p-2.5">${r.tipoSite || '-'}</td>
+          <td class="p-2.5 font-semibold text-slate-700">${r.estadoOS || '-'}</td>
+          <td class="p-2.5 font-bold ${!r.isExec ? 'text-amber-600' : 'text-emerald-600'}">${r.gestor || '-'}</td>
+          <td class="p-2.5 whitespace-nowrap">${situacaoBadge}</td>
+          <td class="p-2.5 text-slate-500 whitespace-nowrap">${r.dtPrevista || '-'}</td>
         `;
         tbody.appendChild(tr);
       });
