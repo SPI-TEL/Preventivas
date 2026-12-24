@@ -139,19 +139,6 @@
       border-radius: 4px;
     }
 
-    /* Modo TV / Gestão à Vista */
-    body.modo-tv #secaoFiltros,
-    body.modo-tv #secaoTabelaAnalitica,
-    body.modo-tv #barraStatusRegras {
-      display: none !important;
-    }
-    body.modo-tv .grafico-principal-h {
-      height: 19rem !important;
-    }
-    body.modo-tv .grafico-diarizado-h {
-      height: 19rem !important;
-    }
-
     @media print {
       header button, #secaoFiltros { display: none !important; }
       body { background: #ffffff !important; }
@@ -183,11 +170,6 @@
           <p class="text-[9px] uppercase font-semibold text-slate-400 leading-none">Sincronização</p>
           <p id="clock" class="text-sm font-black font-mono text-white tracking-widest leading-tight mt-0.5">--:--:--</p>
         </div>
-
-        <button onclick="alternarModoTV()" id="btnModoTV" class="px-3 py-1.5 bg-teal-700 hover:bg-teal-600 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1.5 transition border border-teal-500/40 shadow-sm" title="Oculta filtros e tabela para exibição em TV/Monitor">
-          <i class="fa-solid fa-tv" id="iconModoTV"></i>
-          <span id="txtModoTV">Modo TV</span>
-        </button>
 
         <button onclick="carregarDados()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1.5 transition shadow-sm">
           <i class="fa-solid fa-arrows-rotate" id="refreshIcon"></i>
@@ -443,7 +425,7 @@
           </div>
           <span class="text-[9.5px] text-slate-400 uppercase font-semibold">Executadas vs Pendentes</span>
         </div>
-        <div class="relative h-60 grafico-principal-h">
+        <div class="relative h-60">
           <canvas id="chartStackedRegional"></canvas>
         </div>
       </div>
@@ -457,7 +439,7 @@
           </div>
           <span class="text-[9.5px] text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded font-bold border border-purple-200">K1, K2, L1, L2</span>
         </div>
-        <div class="relative h-60 grafico-principal-h">
+        <div class="relative h-60">
           <canvas id="chartSobDemandaTipos"></canvas>
         </div>
       </div>
@@ -504,7 +486,7 @@
           <span class="flex items-center text-rose-500"><span class="w-2 h-2.5 bg-rose-500 rounded-sm mr-1"></span> Recusadas Dia</span>
         </div>
       </div>
-      <div class="relative h-64 grafico-diarizado-h">
+      <div class="relative h-64">
         <canvas id="chartDiarizado"></canvas>
       </div>
     </div>
@@ -592,31 +574,6 @@
       filtroAguardAprov: [],
       filtroModalidade: []
     };
-
-    // Alterna Modo TV / Gestão à Vista
-    function alternarModoTV() {
-      const ativo = document.body.classList.toggle('modo-tv');
-      const txt = document.getElementById('txtModoTV');
-      const icon = document.getElementById('iconModoTV');
-      if (ativo) {
-        txt.innerText = 'Sair Modo TV';
-        icon.className = 'fa-solid fa-compress';
-        if (document.documentElement.requestFullscreen) {
-          document.documentElement.requestFullscreen().catch(() => {});
-        }
-      } else {
-        txt.innerText = 'Modo TV';
-        icon.className = 'fa-solid fa-tv';
-        if (document.fullscreenElement && document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        }
-      }
-      setTimeout(() => {
-        if (chartStacked) chartStacked.resize();
-        if (chartSobDemanda) chartSobDemanda.resize();
-        if (chartDiarizado) chartDiarizado.resize();
-      }, 250);
-    }
 
     setInterval(() => {
       const now = new Date();
@@ -1348,6 +1305,31 @@
         });
       });
 
+      const pluginRotulosTopo = {
+        id: 'rotulosTopoSobDemanda',
+        afterDatasetsDraw(chart) {
+          const { ctx } = chart;
+          ctx.save();
+          ctx.font = 'bold 10.5px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+
+          chart.data.datasets.forEach((dataset, datasetIndex) => {
+            const meta = chart.getDatasetMeta(datasetIndex);
+            if (meta.hidden) return;
+
+            meta.data.forEach((bar, index) => {
+              const valor = dataset.data[index];
+              if (valor > 0) {
+                ctx.fillStyle = '#334155';
+                ctx.fillText(valor, bar.x, bar.y - 3);
+              }
+            });
+          });
+          ctx.restore();
+        }
+      };
+
       if (chartSobDemanda) chartSobDemanda.destroy();
       const ctx = document.getElementById('chartSobDemandaTipos').getContext('2d');
       chartSobDemanda = new Chart(ctx, {
@@ -1369,6 +1351,7 @@
             }
           ]
         },
+        plugins: [pluginRotulosTopo],
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -1379,6 +1362,7 @@
             },
             y: { 
               beginAtZero: true,
+              grace: '15%',
               grid: { color: 'rgba(226, 232, 240, 0.7)' },
               ticks: { font: { size: 9.5 }, color: '#64748b' }
             }
@@ -1633,12 +1617,10 @@
         // === ABA 1: DASHBOARD ===
         const wsDash = wb.addWorksheet('Dashboard', { views: [{ showGridLines: true }] });
 
-        // Largura das colunas para os 6 KPIs
         for (let c = 1; c <= 6; c++) {
           wsDash.getColumn(c).width = 24;
         }
 
-        // Título
         wsDash.mergeCells('A1:F1');
         const titleCell = wsDash.getCell('A1');
         titleCell.value = 'DASHBOARD GERENCIAL — CONTROLE DE PREVENTIVAS (SPI)';
@@ -1647,7 +1629,6 @@
         titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
         wsDash.getRow(1).height = 34;
 
-        // Subtítulo com data e total
         wsDash.mergeCells('A2:F2');
         const subCell = wsDash.getCell('A2');
         const agora = new Date();
@@ -1659,7 +1640,6 @@
 
         wsDash.getRow(3).height = 10;
 
-        // KPIs
         const total = dadosFiltrados.length;
         const exec = dadosFiltrados.filter(d => d.isExec).length;
         const pend = total - exec;
@@ -1707,7 +1687,6 @@
           };
         });
 
-        // Capturar os gráficos em PNG base64 com fundo branco
         const canvasParaBase64 = (canvasId) => {
           const orig = document.getElementById(canvasId);
           if (!orig) return null;
@@ -1725,7 +1704,6 @@
         const imgDemanda = canvasParaBase64('chartSobDemandaTipos');
         const imgDiarizado = canvasParaBase64('chartDiarizado');
 
-        // Títulos dos gráficos na planilha
         wsDash.mergeCells('A7:C7');
         const tG1 = wsDash.getCell('A7');
         tG1.value = 'PREVENTIVAS POR REGIONAL (EMPILHADO 100%)';
@@ -1790,7 +1768,6 @@
         const larguras = [15, 22, 16, 12, 22, 28, 18, 28, 18, 12, 20, 14];
         larguras.forEach((w, idx) => { wsBase.getColumn(idx + 1).width = w; });
 
-        // Download do arquivo
         const buffer = await wb.xlsx.writeBuffer();
         const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         const url = URL.createObjectURL(blob);
